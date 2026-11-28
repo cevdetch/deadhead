@@ -87,7 +87,7 @@ jobs:
               continue
             fi
             # `./`: npm 12 reads a bare `tarballs/x.tgz` as GitHub shorthand.
-            npm_pinned stage publish "./tarballs/$name-$version.tgz" --access public $DRY_RUN
+            npm_pinned stage publish "./tarballs/$name-$version.tgz" --access public ${DRY_RUN:+"$DRY_RUN"}
           done
 
       - name: GitHub Release
