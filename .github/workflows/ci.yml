@@ -60,6 +60,10 @@ jobs:
       # ours to fix. They still print. Revisit when the packages are published
       # and the analysis has real output to judge.
       - run: bun run lint:deps
+      # Unused files, exports and dependencies. Rule modules, core's barrel and the
+      # rules type contract are read by the generated, Git-ignored registries or by
+      # adapters, so knip.json ignores their exports.
+      - run: bun run lint:unused
 
   site:
     runs-on: ubuntu-latest

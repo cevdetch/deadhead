@@ -1,0 +1,40 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "packages/browser/bookmarklet.ts",
+        "scripts/build-entities.ts"
+      ],
+      "ignore": [
+        "test/fixtures-rename/**"
+      ]
+    }
+  },
+  "ignoreBinaries": [
+    "dev",
+    "preview"
+  ],
+  "ignoreIssues": {
+    "packages/rules/logic/**": [
+      "exports"
+    ],
+    "packages/core/index.ts": [
+      "exports",
+      "types"
+    ],
+    "packages/rules/types.ts": [
+      "types"
+    ],
+    "site/src/lib/structured-data.ts": [
+      "exports",
+      "types"
+    ],
+    "packages/core/selector.ts": [
+      "types"
+    ]
+  },
+  "rules": {
+    "optionalPeerDependencies": "off"
+  }
+}
