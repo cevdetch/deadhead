@@ -133,7 +133,7 @@ stopped being true because browsers changed, is the most useful issue you can fi
   no enums, namespaces, or parameter properties (`erasableSyntaxOnly` enforces this).
 - `packages/core` and `packages/rules` have zero runtime dependencies. `parse5`
   belongs to the CLI adapter alone.
-- Run `bun run typecheck` before pushing.
+- Run `bun run typecheck` and `bun run lint:unused` (knip) before pushing.
 - PR titles are Conventional Commits, because a squash merge makes the title the
   commit subject and git-cliff (`cliff.toml`) builds the changelog from those subjects:
   `feat(rule): meta/keywords` for a new rule, `fix(rule): …` for a rule fix,

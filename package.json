@@ -33,13 +33,15 @@
     "site:build": "bun run build && bun run build:css && bun run build:bookmarklet && bun --filter @deadhead/site build",
     "site:preview": "bun --filter @deadhead/site preview",
     "site:check": "bun --filter @deadhead/site check",
-    "lint:deps": "e18e-cli analyze --log-level error --report-level warn"
+    "lint:deps": "e18e-cli analyze --log-level error --report-level warn",
+    "lint:unused": "knip"
   },
   "devDependencies": {
     "@e18e/cli": "0.7.0",
     "@html-eslint/parser": "^0.66.1",
     "@types/node": "^24.19.2",
     "eslint": "^10.12.0",
+    "knip": "6.49.0",
     "linkedom": "^0.18.13",
     "parse5": "^8.0.1",
     "publint": "^0.3.25",

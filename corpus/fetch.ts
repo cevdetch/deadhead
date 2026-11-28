@@ -6,7 +6,7 @@ import type { ErrorKind } from "./types.ts";
 export const USER_AGENT = `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36 ${TOKEN} (+https://deadhead.cevdet.ch)`;
 
 /** Bodies past this are cut; the record says so. */
-export const BODY_CAP = 10 * 1024 * 1024;
+const BODY_CAP = 10 * 1024 * 1024;
 
 /** Sort a fetch failure into the classes classify.ts needs. */
 export function errorKind(error: unknown): ErrorKind {
@@ -21,7 +21,7 @@ export function errorKind(error: unknown): ErrorKind {
 }
 
 /** Read a response body as bytes, stopping at `cap`. */
-export async function readCapped(res: Response, cap: number = BODY_CAP): Promise<{ body: Buffer; truncated: boolean }> {
+async function readCapped(res: Response, cap: number = BODY_CAP): Promise<{ body: Buffer; truncated: boolean }> {
   if (res.body === null) return { body: Buffer.alloc(0), truncated: false };
   const chunks: Buffer[] = [];
   let size = 0;

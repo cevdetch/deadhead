@@ -25,9 +25,9 @@ import {
 
 /** Repo root, derived from this file rather than `cwd` so the scripts run from anywhere. */
 export const ROOT = fileURLToPath(new URL("../", import.meta.url));
-export const RULES_DIR = resolve(ROOT, "content/rules");
-export const LOGIC_DIR = resolve(ROOT, "packages/rules/logic");
-export const LIB_DIR = resolve(ROOT, "packages/rules/lib");
+const RULES_DIR = resolve(ROOT, "content/rules");
+const LOGIC_DIR = resolve(ROOT, "packages/rules/logic");
+const LIB_DIR = resolve(ROOT, "packages/rules/lib");
 
 export type Diagnostic = { file: string; line: number; col: number; message: string };
 
@@ -83,7 +83,7 @@ function offsetForPath(doc: Document, path: (string | number)[]): number {
 }
 
 /** Find every `*.md` under `content/rules`, sorted, so output is deterministic. */
-export async function findRuleFiles(dir: string = RULES_DIR): Promise<string[]> {
+async function findRuleFiles(dir: string = RULES_DIR): Promise<string[]> {
   let entries: string[];
   try {
     entries = await readdir(dir, { recursive: true });
