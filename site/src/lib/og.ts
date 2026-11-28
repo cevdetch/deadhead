@@ -9,8 +9,8 @@ import satori from "satori";
 import { html } from "satori-html";
 import sharp from "sharp";
 
-export const OG_WIDTH = 1200;
-export const OG_HEIGHT = 630;
+const OG_WIDTH = 1200;
+const OG_HEIGHT = 630;
 
 const INK = "#191a17";
 const MUTED = "#64665e";
@@ -24,9 +24,9 @@ const SEVERITY_COLORS = {
   unnecessary: "#45558a",
 } as const;
 
-export type OgSeverity = keyof typeof SEVERITY_COLORS;
+type OgSeverity = keyof typeof SEVERITY_COLORS;
 
-export interface OgBadge {
+interface OgBadge {
   label: string;
   severity: OgSeverity;
 }

@@ -159,7 +159,7 @@ export function figure(results: Results, token: string): string {
 }
 
 /** Figures that render as block HTML; the rest are inline text. */
-export const isBlock = (token: string): boolean => /^\s*(table|chart)\b/.test(token);
+const isBlock = (token: string): boolean => /^\s*(table|chart)\b/.test(token);
 
 /**
  * Replace figure tokens in a post's rendered HTML. A block token (table,

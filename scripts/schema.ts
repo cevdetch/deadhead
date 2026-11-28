@@ -41,7 +41,7 @@ import { parseSelector, presenceTests, tokenTests } from "../packages/core/selec
 // The vocabulary and the selector grammar live in core because the engine
 // needs them too, and a validator that disagrees with the engine is worse
 // than no validator: it green-lights rules that silently match nothing.
-export type { RuleMeta, Status, Severity, Kind, Scope };
+export type { RuleMeta, Status };
 
 /**
  * A ruleId names the construct or what is checked, never a judgement
@@ -49,7 +49,7 @@ export type { RuleMeta, Status, Severity, Kind, Scope };
  * where `obsolete` is HTML §16's own category for an attribute that stays valid on
  * some other element; those ids are listed in `OBSOLETE_ATTRIBUTE_IDS` below.
  */
-export const VERDICT_WORDS = [
+const VERDICT_WORDS = [
   "obsolete", "deprecated", "removed", "retired", "dead", "dropped",
   "legacy", "invalid", "misuse", "old", "bad", "broken",
 ] as const;
@@ -60,7 +60,7 @@ export const VERDICT_WORDS = [
  * the spec's category here, not a judgement. An id joins only with that
  * justification in its PR.
  */
-export const OBSOLETE_ATTRIBUTE_IDS: ReadonlySet<string> = new Set(["attr/charset-obsolete", "attr/name-obsolete"]);
+const OBSOLETE_ATTRIBUTE_IDS: ReadonlySet<string> = new Set(["attr/charset-obsolete", "attr/name-obsolete"]);
 
 /** Field order in `rules.json`. Fixed so the generated file diffs cleanly. */
 export const META_KEYS = [
@@ -85,7 +85,7 @@ export const META_KEYS = [
 ] as const;
 
 /** Fields a rule cannot omit. Mirrors the required inputs on the issue form. */
-export const REQUIRED = [
+const REQUIRED = [
   "ruleId",
   "title",
   "description",
@@ -619,10 +619,10 @@ export function validateFrontmatter(
 // --- prose ------------------------------------------------------------------
 
 /** The `##` sections every rule doc carries, in this order, after an intro. */
-export const SECTIONS = ["Use instead", "Detectability", "Resources"] as const;
+const SECTIONS = ["Use instead", "Detectability", "Resources"] as const;
 
 /** `## Why avoid` for a rule you should not use, `## Why use` for one you should. */
-export function whyHeadings(status: Status): string[] {
+function whyHeadings(status: Status): string[] {
   if (status === "recommended") return ["Why use"];
   if (status === "avoid") return ["Why avoid"];
   return ["Why avoid", "Why use"]; // situational: the doc picks the honest framing

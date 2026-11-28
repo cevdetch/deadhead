@@ -8,7 +8,7 @@ import { lintSource } from "../../../packages/cli/source.ts";
 import type { CompiledRules, Finding } from "../../../packages/core/index.ts";
 import type { Severity } from "../../../packages/core/vocabulary.ts";
 
-export type ViewFinding = {
+type ViewFinding = {
   line: number | null;
   col: number | null;
   ruleId: string;

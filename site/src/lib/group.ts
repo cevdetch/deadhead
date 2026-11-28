@@ -4,7 +4,7 @@ import { severityOrder } from "../vocabulary.ts";
 type Rule = CollectionEntry<"rules">;
 
 /** Worst first, then by id: the order every rule listing on the site uses. */
-export const byWorstFirst = (a: Rule, b: Rule): number =>
+const byWorstFirst = (a: Rule, b: Rule): number =>
   severityOrder[a.data.severity] - severityOrder[b.data.severity] ||
   a.data.ruleId.localeCompare(b.data.ruleId);
 

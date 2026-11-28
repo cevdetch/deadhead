@@ -5,7 +5,7 @@
  */
 const url = (path: string): RegExp => new RegExp(`(?:src|href)\\s*=\\s*["']?[^"'\\s>]*${path}`, "i");
 
-export const PLATFORMS: readonly { name: string; generator?: RegExp; markup: RegExp[] }[] = [
+const PLATFORMS: readonly { name: string; generator?: RegExp; markup: RegExp[] }[] = [
   { name: "wordpress", generator: /^wordpress/i, markup: [url("/wp-(?:content|includes)/")] },
   { name: "drupal", generator: /^drupal/i, markup: [/data-drupal-|drupalSettings/] },
   { name: "joomla", generator: /^joomla/i, markup: [] },
