@@ -1,5 +1,9 @@
 # deadhead
 
+[![CI](https://github.com/cevdetch/deadhead/actions/workflows/ci.yml/badge.svg)](https://github.com/cevdetch/deadhead/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/deadhead)](https://www.npmjs.com/package/deadhead)
+[![License: MIT](https://img.shields.io/npm/l/deadhead)](LICENSE)
+
 Deadheading is cutting the spent growth off a plant so the rest keeps blooming.
 This does that to your `<head>`.
 
