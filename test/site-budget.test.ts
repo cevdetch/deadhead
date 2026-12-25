@@ -235,9 +235,7 @@ test("fails when dist/_headers is missing", async () => {
 test("fails when _headers also marks another path immutable", async () => {
   await withDist(async (dir) => {
     await writeSyntheticDist(dir, {
-      headers:
-        validHeaders +
-        "\n/bookmarklet.js\n  Cache-Control: public, max-age=31536000, immutable\n",
+      headers: validHeaders + "\n/bookmarklet.js\n  Cache-Control: public, max-age=31536000, immutable\n",
     });
     await writeBudget(dir);
 
@@ -404,7 +402,14 @@ test("the try page: its HTML, and every script its module entry loads through st
       },
     });
     await mkdir(join(dir, "site"), { recursive: true });
-    const roomy = { homeGzip: 1e6, rulesIndexGzip: 1e6, rulePageAvgGzip: 1e6, cssRaw: 1e6, tryGzip: 1e6, tryJsGzip: 1e6 };
+    const roomy = {
+      homeGzip: 1e6,
+      rulesIndexGzip: 1e6,
+      rulePageAvgGzip: 1e6,
+      cssRaw: 1e6,
+      tryGzip: 1e6,
+      tryJsGzip: 1e6,
+    };
     await writeFile(join(dir, "site", "budget.json"), JSON.stringify(roomy));
 
     const result = run(dir);
@@ -412,6 +417,10 @@ test("the try page: its HTML, and every script its module entry loads through st
     assert.equal(result.status, 0, result.stdout + result.stderr);
     const value = (key: string) => Number(new RegExp(`^${key}\\s+(\\d+)`, "m").exec(result.stdout)?.[1]);
     assert.equal(value("tryGzip"), gz(tryPage));
-    assert.equal(value("tryJsGzip"), gz(entry) + gz(shared) + gz(rules), "the entry, its static import and its dynamic import, and no other chunk");
+    assert.equal(
+      value("tryJsGzip"),
+      gz(entry) + gz(shared) + gz(rules),
+      "the entry, its static import and its dynamic import, and no other chunk",
+    );
   });
 });

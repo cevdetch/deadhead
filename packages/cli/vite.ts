@@ -31,11 +31,20 @@ type CachedReport = {
 const jsonForScript = (value: unknown): string => JSON.stringify(value).replace(/</g, "\\u003c");
 
 function consoleScript(result: ReturnType<typeof lintSource>, nonce: string | undefined): string {
-  const findings = result.findings.map(({ ruleId, severity, possible, loc, message, replacement, url, detail }) =>
-    ({ ruleId, severity, possible, loc, message, replacement, url, detail }));
+  const findings = result.findings.map(({ ruleId, severity, possible, loc, message, replacement, url, detail }) => ({
+    ruleId,
+    severity,
+    possible,
+    loc,
+    message,
+    replacement,
+    url,
+    detail,
+  }));
   const data = jsonForScript({ file: result.file, findings, warnings: result.warnings });
   // Nonces come from Vite config, but still escape attribute delimiters.
-  const attr = nonce === undefined ? "" : ` nonce="${nonce.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}"`;
+  const attr =
+    nonce === undefined ? "" : ` nonce="${nonce.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}"`;
   return `\n<script type="module" data-deadhead-report${attr}>
 const report = ${data};
 console.groupCollapsed("%s", "[deadhead] " + report.file + ": " + report.findings.length + " findings");
@@ -96,11 +105,21 @@ export default function deadhead(options: DeadheadViteOptions = {}): Plugin {
 
       server.middlewares.use((req, res, next) => {
         let path: string;
-        try { path = decodeURIComponent(new URL(req.url ?? "/", "http://deadhead.local").pathname).replace(/^\/+/, ""); }
-        catch { next(); return; }
+        try {
+          path = decodeURIComponent(new URL(req.url ?? "/", "http://deadhead.local").pathname).replace(/^\/+/, "");
+        } catch {
+          next();
+          return;
+        }
         // URL paths, without query strings or leading '/', not files on disk.
-        if (config.include !== undefined && !config.include.some((glob) => posix.matchesGlob(path, glob))) { next(); return; }
-        if (config.ignore?.some((glob) => posix.matchesGlob(path, glob))) { next(); return; }
+        if (config.include !== undefined && !config.include.some((glob) => posix.matchesGlob(path, glob))) {
+          next();
+          return;
+        }
+        if (config.ignore?.some((glob) => posix.matchesGlob(path, glob))) {
+          next();
+          return;
+        }
         observeHtml(req, res, browserConsole, (html) => {
           try {
             const input = createHash("sha256").update(html).digest("hex");
@@ -115,15 +134,36 @@ export default function deadhead(options: DeadheadViteOptions = {}): Plugin {
             // A real rule disabled in config is still a valid suppression id,
             // just as on the CLI path. lintSource only knows the active rules.
             result.warnings = result.warnings.filter(({ id }) => !known.has(id));
-            const fingerprint = createHash("sha256").update(JSON.stringify([result.findings, result.warnings])).digest("hex");
+            const fingerprint = createHash("sha256")
+              .update(JSON.stringify([result.findings, result.warnings]))
+              .digest("hex");
             const script = browserConsole ? consoleScript(result, server.config.html?.cspNonce) : "";
             const terminal = `[deadhead] ${result.findings.length === 0 ? result.file + "\n" : ""}${stylish([result]).trimEnd()}`;
-            const warnings = result.warnings.map(({ line, id }) => `[deadhead] /${path}:${line}: unknown suppression \`${id}\``);
+            const warnings = result.warnings.map(
+              ({ line, id }) => `[deadhead] /${path}:${line}: unknown suppression \`${id}\``,
+            );
             // Retain prepared text, never the response body or parsed tree.
-            const bytes = 2 * (script.length + terminal.length + warnings.reduce((sum, warning) => sum + warning.length, 0) + path.length) + 256;
-            const report: CachedReport = { input, fingerprint, script, terminal, warnings, hasFindings: result.findings.length > 0, bytes };
+            const bytes =
+              2 *
+                (script.length +
+                  terminal.length +
+                  warnings.reduce((sum, warning) => sum + warning.length, 0) +
+                  path.length) +
+              256;
+            const report: CachedReport = {
+              input,
+              fingerprint,
+              script,
+              terminal,
+              warnings,
+              hasFindings: result.findings.length > 0,
+              bytes,
+            };
             emit(path, report);
-            if (cached !== undefined) { reports.delete(path); retainedBytes -= cached.bytes; }
+            if (cached !== undefined) {
+              reports.delete(path);
+              retainedBytes -= cached.bytes;
+            }
             if (bytes <= MAX_CACHE_BYTES) {
               reports.set(path, report);
               retainedBytes += bytes;
@@ -136,7 +176,9 @@ export default function deadhead(options: DeadheadViteOptions = {}): Plugin {
             return script;
           } catch (error) {
             // A lint failure must not swallow the application's final chunk.
-            server.config.logger.error(`[deadhead] /${path}: ${error instanceof Error ? error.message : String(error)}`);
+            server.config.logger.error(
+              `[deadhead] /${path}: ${error instanceof Error ? error.message : String(error)}`,
+            );
             return "";
           }
         });

@@ -69,7 +69,10 @@ for (const rule of fixable) {
   const vetoes = rule.fixable !== undefined || (rule.meta.kind === "document" && before.some((f) => f.fix === null));
   const ends = vetoes ? "only vetoed findings" : KNOWN_PARTIAL.has(id) ? "no more findings" : "no findings";
   test(`${id}: --fix emits a fix and leaves ${ends} of its own`, async () => {
-    assert.ok(before.some((f) => f.fix !== null), "invalid.html produced no fix");
+    assert.ok(
+      before.some((f) => f.fix !== null),
+      "invalid.html produced no fix",
+    );
 
     let source = original;
     for (let pass = 0; pass < 10; pass++) {
@@ -87,10 +90,17 @@ for (const rule of fixable) {
     if (vetoes) {
       assert.notEqual(source, original, "the fix changed nothing");
       if (!SIBLING_VETO.has(id)) assert.ok(after.length > 0, "invalid.html needs a case fixable() vetoes");
-      assert.deepEqual(after.filter((f) => f.fix !== null).map((f) => f.node.snippet), []);
+      assert.deepEqual(
+        after.filter((f) => f.fix !== null).map((f) => f.node.snippet),
+        [],
+      );
     } else if (KNOWN_PARTIAL.has(id)) {
       assert.notEqual(source, original, "the fix changed nothing");
       assert.ok(after.length <= before.length);
-    } else assert.deepEqual(after.map((f) => f.node.snippet), []);
+    } else
+      assert.deepEqual(
+        after.map((f) => f.node.snippet),
+        [],
+      );
   });
 }

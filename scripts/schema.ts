@@ -50,8 +50,18 @@ export type { RuleMeta, Status };
  * some other element; those ids are listed in `OBSOLETE_ATTRIBUTE_IDS` below.
  */
 const VERDICT_WORDS = [
-  "obsolete", "deprecated", "removed", "retired", "dead", "dropped",
-  "legacy", "invalid", "misuse", "old", "bad", "broken",
+  "obsolete",
+  "deprecated",
+  "removed",
+  "retired",
+  "dead",
+  "dropped",
+  "legacy",
+  "invalid",
+  "misuse",
+  "old",
+  "bad",
+  "broken",
 ] as const;
 
 /**
@@ -200,11 +210,7 @@ function oneOf<T extends string>(
   return value as T;
 }
 
-function nonEmptyString(
-  value: unknown,
-  path: (string | number)[],
-  issues: Issue[],
-): string | null {
+function nonEmptyString(value: unknown, path: (string | number)[], issues: Issue[]): string | null {
   if (value === undefined) return null; // already reported as missing
   if (typeof value !== "string") {
     issues.push(field(path, "must be a string"));
@@ -218,11 +224,7 @@ function nonEmptyString(
 }
 
 /** Shared shape for `tags`, `impacts` and `related`: an optional list of strings. */
-function stringList(
-  value: unknown,
-  path: (string | number)[],
-  issues: Issue[],
-): string[] | null {
+function stringList(value: unknown, path: (string | number)[], issues: Issue[]): string[] | null {
   if (value === undefined || value === null) return [];
   if (!Array.isArray(value)) {
     issues.push(field(path, "must be a list"));
@@ -263,9 +265,7 @@ function isoDate(raw: unknown, key: string, issues: Issue[]): string | null {
   return raw;
 }
 
-export type FrontmatterResult =
-  | { ok: true; meta: RuleMeta }
-  | { ok: false; issues: Issue[] };
+export type FrontmatterResult = { ok: true; meta: RuleMeta } | { ok: false; issues: Issue[] };
 
 /**
  * Validate parsed frontmatter. Takes a plain object so this stays independent
@@ -285,9 +285,7 @@ export function validateFrontmatter(
   const known = new Set<string>(META_KEYS);
   for (const key of Object.keys(data)) {
     if (!known.has(key)) {
-      issues.push(
-        field([key], `unknown frontmatter field \`${key}\` (known: ${META_KEYS.join(", ")})`),
-      );
+      issues.push(field([key], `unknown frontmatter field \`${key}\` (known: ${META_KEYS.join(", ")})`));
     }
   }
 
@@ -341,12 +339,7 @@ export function validateFrontmatter(
 
   const status = oneOf(data["status"], STATUS, ["status"], issues);
   const severity = oneOf(data["severity"], SEVERITY, ["severity"], issues);
-  const standardsBasis = oneOf(
-    data["standardsBasis"],
-    STANDARDS_BASIS,
-    ["standardsBasis"],
-    issues,
-  );
+  const standardsBasis = oneOf(data["standardsBasis"], STANDARDS_BASIS, ["standardsBasis"], issues);
   const detectability = oneOf(data["detectability"], DETECTABILITY, ["detectability"], issues);
   const kind = oneOf(data["kind"], KIND, ["kind"], issues);
   const scope = oneOf(data["scope"], SCOPE, ["scope"], issues);
@@ -376,9 +369,7 @@ export function validateFrontmatter(
     } else {
       const parsed = parseSelector(selectorRaw);
       if (!parsed.ok) {
-        issues.push(
-          field(["selector"], `unsupported selector at offset ${parsed.index}: ${parsed.message}`),
-        );
+        issues.push(field(["selector"], `unsupported selector at offset ${parsed.index}: ${parsed.message}`));
       } else {
         selector = selectorRaw;
       }
@@ -407,9 +398,7 @@ export function validateFrontmatter(
     );
   }
   if (kind === "document" && match === null) {
-    issues.push(
-      field(["match"], '`kind: "document"` rules are decided by code; set `match: "logic"`'),
-    );
+    issues.push(field(["match"], '`kind: "document"` rules are decided by code; set `match: "logic"`'));
   }
 
   const fixRaw: unknown = data["fix"];
@@ -498,9 +487,8 @@ export function validateFrontmatter(
         } else {
           const conjunction = parsed.ast.some(
             (compound) =>
-              compound.filter(
-                (part) => part.type === "attr" && part.op === "~=" && part.name.toLowerCase() === fixAttr,
-              ).length > 1,
+              compound.filter((part) => part.type === "attr" && part.op === "~=" && part.name.toLowerCase() === fixAttr)
+                .length > 1,
           );
           if (conjunction) {
             issues.push(
@@ -556,9 +544,7 @@ export function validateFrontmatter(
       // authors never reorder each other's lists.
       const previous = tags.at(-1);
       if (previous !== undefined && previous > t) {
-        issues.push(
-          field(["tags", n], `tags must be in alphabetical order: \`${t}\` goes before \`${previous}\``),
-        );
+        issues.push(field(["tags", n], `tags must be in alphabetical order: \`${t}\` goes before \`${previous}\``));
       }
       tags.push(t);
     }
@@ -697,9 +683,7 @@ export function validateProse(body: string, bodyStart: number, status: Status | 
     }
     const ok = n === 0 ? why.includes(got.text) : got.text === want;
     if (!ok) {
-      issues.push(
-        prose(got.offset, `expected \`## ${want}\` here, found \`## ${got.text}\``),
-      );
+      issues.push(prose(got.offset, `expected \`## ${want}\` here, found \`## ${got.text}\``));
     }
   }
   for (let n = expected.length; n < sections.length; n++) {
@@ -711,7 +695,10 @@ export function validateProse(body: string, bodyStart: number, status: Status | 
   if (resources) {
     const after = sections.find((h) => h.offset > resources.offset);
     const block = body.slice(resources.offset, after?.offset ?? body.length);
-    const count = block.split("\n").slice(1).filter((l) => LIST_ITEM.test(l)).length;
+    const count = block
+      .split("\n")
+      .slice(1)
+      .filter((l) => LIST_ITEM.test(l)).length;
     if (count < 2) {
       issues.push(
         prose(

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/.astro/**",
+    "**/*.md",
+    "**/*.html",
+    "**/*.json",
+    "**/*.yml",
+    "**/*.webmanifest",
+    "**/*.gen.ts",
+    "packages/browser/bookmarklet.js",
+    "packages/browser/deadhead.css",
+    "corpus/data/**",
+    "tarballs/**",
+    "site/src/styles/brand.css",
+    // Copied byte for byte from the branding repo.
+    "site/src/lib/structured-data.ts",
+    // Styles compacted by hand: formatting them puts the site over its size budgets.
+    "site/src/styles/global.css",
+    "site/src/pages/blog/*slug*.astro",
+    "site/src/pages/index.astro",
+    "site/src/pages/install.astro",
+    "site/src/pages/try.astro"
+  ]
+}

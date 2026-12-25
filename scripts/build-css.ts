@@ -34,8 +34,7 @@ const COLOUR: Record<Severity, string> = {
 };
 
 /** CSS string escaping for the `content` property. */
-const cssString = (value: string): string =>
-  `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+const cssString = (value: string): string => `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 
 /** Top-level comma split that respects quoted values: `[x="a,b"]` stays whole. */
 const splitTopLevel = (selector: string): string[] => {
@@ -45,11 +44,17 @@ const splitTopLevel = (selector: string): string[] => {
   let start = 0;
   for (let i = 0; i < selector.length; i++) {
     const c = selector[i];
-    if (quote !== null) { if (c === quote) quote = null; continue; }
+    if (quote !== null) {
+      if (c === quote) quote = null;
+      continue;
+    }
     if (c === '"' || c === "'") quote = c;
     else if (c === "(" || c === "[") depth++;
     else if (c === ")" || c === "]") depth--;
-    else if (c === "," && depth === 0) { out.push(selector.slice(start, i).trim()); start = i + 1; }
+    else if (c === "," && depth === 0) {
+      out.push(selector.slice(start, i).trim());
+      start = i + 1;
+    }
   }
   out.push(selector.slice(start).trim());
   return out.filter((s) => s !== "");
@@ -126,9 +131,7 @@ ${selector
  * Every finding is explained at ${SITE_URL}/rules/<ruleId>.
  *
  * ${rules.length} of ${all.length} rules are expressible as CSS.${
-   skipped.length > 0
-     ? `\n * Not here (code decides them, so a selector would over-match): ${skipped.join(", ")}.`
-     : ""
+   skipped.length > 0 ? `\n * Not here (code decides them, so a selector would over-match): ${skipped.join(", ")}.` : ""
  }
  */
 

@@ -10,9 +10,7 @@ interface OgPage extends OgInput {
   path: string;
 }
 
-export async function getStaticPaths(): Promise<
-  { params: { path: string }; props: OgPage }[]
-> {
+export async function getStaticPaths(): Promise<{ params: { path: string }; props: OgPage }[]> {
   const rules = await getCollection("rules");
   const posts = await getPosts();
   const byTag = groupRules(rules, (rule) => rule.data.tags);
@@ -61,8 +59,13 @@ export async function getStaticPaths(): Promise<
       urlPath: `/impacts/${impact}`,
       input: { eyebrow: "impact", title: `${impactLabels[impact]}: ${list.length} rules` } as OgInput,
     })),
-    ...posts.map((post) => ({ urlPath: `/blog/${post.id}`, input: { eyebrow: "blog", title: post.data.title } as OgInput })),
-    ...(posts.length === 0 ? [] : [{ urlPath: "/blog", input: { eyebrow: "measurements, with the data", title: "Blog" } }]),
+    ...posts.map((post) => ({
+      urlPath: `/blog/${post.id}`,
+      input: { eyebrow: "blog", title: post.data.title } as OgInput,
+    })),
+    ...(posts.length === 0
+      ? []
+      : [{ urlPath: "/blog", input: { eyebrow: "measurements, with the data", title: "Blog" } }]),
     { urlPath: "/topics", input: { eyebrow: "grouped by feature area", title: "Topics" } },
     { urlPath: "/impacts", input: { eyebrow: "grouped by what it costs", title: "Impacts" } },
   ];

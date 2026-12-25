@@ -56,9 +56,17 @@ const bump = (counts: Record<string, number>, key: string): void => {
 };
 
 /** Per-rule rates over the linted, de-duplicated sites. Domain names stay out. */
-export function aggregate(lines: LintLine[], ruleIds: string[], meta: AggregateMeta, severities: Readonly<Record<string, Severity>> = {}): Aggregate {
+export function aggregate(
+  lines: LintLine[],
+  ruleIds: string[],
+  meta: AggregateMeta,
+  severities: Readonly<Record<string, Severity>> = {},
+): Aggregate {
   const duplicates = duplicateRanks(
-    lines.map((l) => ({ rank: l.rank, finalOrigin: l.raw.outcome === "linted" || l.raw.outcome === "blocked" ? l.finalOrigin : null })),
+    lines.map((l) => ({
+      rank: l.rank,
+      finalOrigin: l.raw.outcome === "linted" || l.raw.outcome === "blocked" ? l.finalOrigin : null,
+    })),
   );
   const coverage = { raw: {} as Record<string, number>, rendered: {} as Record<string, number> };
   const kept: LintLine[] = [];
@@ -111,17 +119,25 @@ export function aggregate(lines: LintLine[], ruleIds: string[], meta: AggregateM
     const [lo, hi] = wilson(sites, subset.length);
     return { sites, rate: subset.length === 0 ? 0 : round(sites / subset.length), ci: [round(lo), round(hi)] };
   };
-  const severity = Object.fromEntries(levels.map((level) => [level, rate(rawLinted, (l) => hasLevel(l, level))])) as Record<Severity | "any", Rate>;
+  const severity = Object.fromEntries(
+    levels.map((level) => [level, rate(rawLinted, (l) => hasLevel(l, level))]),
+  ) as Record<Severity | "any", Rate>;
   const ruleCount = (l: LintLine): number => Object.values(l.raw.counts ?? {}).filter((n) => n > 0).length;
   const findingCount = (l: LintLine): number => Object.values(l.raw.counts ?? {}).reduce((sum, n) => sum + n, 0);
 
   const measured = rawLinted.filter((l) => l.raw.bytes !== null);
-  const pick = (key: keyof NonNullable<LintLine["raw"]["bytes"]>): Summary => summary(measured.map((l) => l.raw.bytes?.[key] ?? 0));
+  const pick = (key: keyof NonNullable<LintLine["raw"]["bytes"]>): Summary =>
+    summary(measured.map((l) => l.raw.bytes?.[key] ?? 0));
   const perKey = (field: "fixBytes" | "items", minSites: number): Record<string, { sites: number } & Summary> => {
     const values = new Map<string, number[]>();
-    for (const l of measured) for (const [key, n] of Object.entries(l.raw[field] ?? {})) if (n > 0) (values.get(key) ?? values.set(key, []).get(key)!).push(n);
+    for (const l of measured)
+      for (const [key, n] of Object.entries(l.raw[field] ?? {}))
+        if (n > 0) (values.get(key) ?? values.set(key, []).get(key)!).push(n);
     return Object.fromEntries(
-      [...values].filter(([, xs]) => xs.length >= minSites).sort(([a], [b]) => a.localeCompare(b)).map(([key, xs]) => [key, { sites: xs.length, ...summary(xs) }]),
+      [...values]
+        .filter(([, xs]) => xs.length >= minSites)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, xs]) => [key, { sites: xs.length, ...summary(xs) }]),
     );
   };
 
@@ -142,7 +158,10 @@ export function aggregate(lines: LintLine[], ruleIds: string[], meta: AggregateM
     platforms[name] = {
       sites: on.length,
       perPage: { rules: summary(on.map(ruleCount)).median, findings: summary(on.map(findingCount)).median },
-      severity: Object.fromEntries(levels.map((level) => [level, rate(on, (l) => hasLevel(l, level)).rate])) as Record<Severity | "any", number>,
+      severity: Object.fromEntries(levels.map((level) => [level, rate(on, (l) => hasLevel(l, level)).rate])) as Record<
+        Severity | "any",
+        number
+      >,
       savedBrotli: summary(on.map((l) => l.raw.bytes?.savedBrotli ?? 0)).median,
       top: ratesHere,
     };
@@ -174,16 +193,29 @@ if (import.meta.main) {
       out: { type: "string", default: "corpus/results" },
     },
   });
-  if (values.lint === undefined || values["list-meta"] === undefined) throw new Error("--lint <jsonl> and --list-meta <list-ID.json> are required");
-  const lines = (await readFile(values.lint, "utf8")).trim().split("\n").map((l) => JSON.parse(l) as LintLine);
-  const list = JSON.parse(await readFile(values["list-meta"], "utf8")) as { id: string; created: string | null; n: number };
+  if (values.lint === undefined || values["list-meta"] === undefined)
+    throw new Error("--lint <jsonl> and --list-meta <list-ID.json> are required");
+  const lines = (await readFile(values.lint, "utf8"))
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l) as LintLine);
+  const list = JSON.parse(await readFile(values["list-meta"], "utf8")) as {
+    id: string;
+    created: string | null;
+    n: number;
+  };
   const { version } = JSON.parse(await readFile("packages/cli/package.json", "utf8")) as { version: string };
   const commit = /lint-([0-9a-f]+)\.jsonl$/.exec(basename(values.lint))?.[1] ?? "unknown";
   const n = Math.max(...lines.map((l) => l.rank));
   const loaded = await loadRules();
   const ruleIds = loaded.map((r) => r.meta.ruleId);
   const severities = Object.fromEntries(loaded.map((r) => [r.meta.ruleId, r.meta.severity]));
-  const result = aggregate(lines, ruleIds, { listId: list.id, listCreated: list.created, n, version, commit }, severities);
+  const result = aggregate(
+    lines,
+    ruleIds,
+    { listId: list.id, listCreated: list.created, n, version, commit },
+    severities,
+  );
   await mkdir(values.out, { recursive: true });
   const file = join(values.out, `${(result.snapshot.last ?? "unknown").slice(0, 10)}-top${n}.json`);
   await writeFile(file, `${JSON.stringify(result, null, 2)}\n`);

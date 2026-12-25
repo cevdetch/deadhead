@@ -24,9 +24,7 @@ import { bundleBookmarklet, domRules } from "../../scripts/build-bookmarklet.ts"
 import { decodeHandoff } from "../../packages/browser/handoff.ts";
 import { SITE_URL } from "../../packages/core/vocabulary.ts";
 
-const rulesJson = JSON.parse(
-  await readFile(new URL("../../packages/rules/rules.json", import.meta.url), "utf8"),
-);
+const rulesJson = JSON.parse(await readFile(new URL("../../packages/rules/rules.json", import.meta.url), "utf8"));
 const bundle = await bundleBookmarklet(rulesJson.rules);
 const rules = await loadRules();
 
@@ -34,13 +32,20 @@ const rules = await loadRules();
 const viaBundle = async (source: string): Promise<{ findings: Finding[]; panel: boolean }> => {
   const { window, document } = parseHTML(source);
   const findings = [
-    ...(await vm.runInNewContext(bundle, { document, window, DecompressionStream, Blob, Response, atob, TextDecoder }) as Finding[]),
+    ...((await vm.runInNewContext(bundle, {
+      document,
+      window,
+      DecompressionStream,
+      Blob,
+      Response,
+      atob,
+      TextDecoder,
+    })) as Finding[]),
   ];
   return { findings, panel: document.querySelector("deadhead-panel") !== null };
 };
 
-const viaModules = (source: string): Finding[] =>
-  run(rules, fromDocument(parseHTML(source).document));
+const viaModules = (source: string): Finding[] => run(rules, fromDocument(parseHTML(source).document));
 
 test("the bundle finds exactly what the modules find, on every fixture", async () => {
   const files = await collectFiles(["test/fixtures"]);
@@ -66,7 +71,10 @@ test("the bundle carries every rule a live page can trigger, including the ones 
   const live = (await domRules(rulesJson.rules)).map((m) => m.ruleId);
   assert.deepEqual(metas.map((m: { ruleId: string }) => m.ruleId).sort(), [...live].sort());
   // Left out: only rules whose logic needs source offsets.
-  assert.deepEqual(rules.map((r) => r.meta.ruleId).filter((id) => !live.includes(id)), ["head/charset-position"]);
+  assert.deepEqual(
+    rules.map((r) => r.meta.ruleId).filter((id) => !live.includes(id)),
+    ["head/charset-position"],
+  );
   // The logic modules must be inlined too, not merely referenced. Rolldown
   // minifies internal identifiers, so assert on the assembly's stable wiring:
   // the logic map reaching each inlined entry by rule id.
@@ -89,19 +97,45 @@ test("nothing in the bundle can be blocked by a Content-Security-Policy", () => 
 });
 
 test("the bundle contains nothing CSP or Trusted Types can block", () => {
-  for (const banned of ["innerHTML", 'createElement("style")', "createElement('style')", "eval(", "new Function", "import("]) {
+  for (const banned of [
+    "innerHTML",
+    'createElement("style")',
+    "createElement('style')",
+    "eval(",
+    "new Function",
+    "import(",
+  ]) {
     assert.equal(bundle.includes(banned), false, `bundle contains ${banned}`);
   }
 });
 
 test("the panel lives in a shadow root and adopts a constructed stylesheet", async () => {
-  const { window, document } = parseHTML("<!doctype html><html lang=en><head><title>x</title></head><body></body></html>");
+  const { window, document } = parseHTML(
+    "<!doctype html><html lang=en><head><title>x</title></head><body></body></html>",
+  );
   const adopted: unknown[] = [];
-  class CSSStyleSheet { replaceSync(_css: string): void {} }
+  class CSSStyleSheet {
+    replaceSync(_css: string): void {}
+  }
   // linkedom has attachShadow but no adoptedStyleSheets; a browser has both.
   const proto = Object.getPrototypeOf(document.createElement("div").attachShadow({ mode: "open" }));
-  Object.defineProperty(proto, "adoptedStyleSheets", { configurable: true, get: () => adopted, set: (v: unknown[]) => { adopted.splice(0, adopted.length, ...v); } });
-  await vm.runInNewContext(bundle, { document, window, CSSStyleSheet, DecompressionStream, Blob, Response, atob, TextDecoder });
+  Object.defineProperty(proto, "adoptedStyleSheets", {
+    configurable: true,
+    get: () => adopted,
+    set: (v: unknown[]) => {
+      adopted.splice(0, adopted.length, ...v);
+    },
+  });
+  await vm.runInNewContext(bundle, {
+    document,
+    window,
+    CSSStyleSheet,
+    DecompressionStream,
+    Blob,
+    Response,
+    atob,
+    TextDecoder,
+  });
   const host = document.querySelector("deadhead-panel");
   assert.ok(host, "no panel host");
   assert.ok((host as unknown as { shadowRoot: unknown }).shadowRoot, "no shadow root");
@@ -113,11 +147,26 @@ test("the panel pins a light color scheme, so a dark page cannot blank the close
     '<!doctype html><html lang=en><head><meta name="color-scheme" content="dark light"><title>x</title></head><body></body></html>',
   );
   let css = "";
-  class CSSStyleSheet { replaceSync(text: string): void { css = text; } }
+  class CSSStyleSheet {
+    replaceSync(text: string): void {
+      css = text;
+    }
+  }
   const proto = Object.getPrototypeOf(document.createElement("div").attachShadow({ mode: "open" }));
   Object.defineProperty(proto, "adoptedStyleSheets", { configurable: true, get: () => [], set: () => {} });
-  await vm.runInNewContext(bundle, { document, window, CSSStyleSheet, DecompressionStream, Blob, Response, atob, TextDecoder });
-  const rules = new Map([...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, selector, body]) => [selector!.trim(), body!.replace(/\s/g, "")]));
+  await vm.runInNewContext(bundle, {
+    document,
+    window,
+    CSSStyleSheet,
+    DecompressionStream,
+    Blob,
+    Response,
+    atob,
+    TextDecoder,
+  });
+  const rules = new Map(
+    [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, selector, body]) => [selector!.trim(), body!.replace(/\s/g, "")]),
+  );
   // Browser-default colours (button text, scrollbars) follow the used color
   // scheme. The panel paints white, so a page declaring dark must not reach it.
   assert.match(rules.get("section") ?? "", /(^|;)color-scheme:light(;|$)/);
@@ -126,7 +175,8 @@ test("the panel pins a light color scheme, so a dark page cannot blank the close
 });
 
 test("it renders a panel, and running it twice does not stack panels", async () => {
-  const source = "<!doctype html><html lang='en'><head><title>t</title><meta name='viewport' content='width=device-width'>" +
+  const source =
+    "<!doctype html><html lang='en'><head><title>t</title><meta name='viewport' content='width=device-width'>" +
     '<meta http-equiv="X-UA-Compatible" content="IE=edge"></head><body></body></html>';
   const { window, document } = parseHTML(source);
   const context = { document, window, DecompressionStream, Blob, Response, atob, TextDecoder };
@@ -139,7 +189,8 @@ test("it renders a panel, and running it twice does not stack panels", async () 
 });
 
 test("a clean document says so rather than showing an empty list", async () => {
-  const source = '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
+  const source =
+    '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     "<title>t</title><meta name='viewport' content='width=device-width'></head><body></body></html>";
   const { findings, panel } = await viaBundle(source);
   // Compare length, not the array: values crossing a vm realm boundary have a
@@ -161,7 +212,20 @@ test("running it makes no request; the full report button reads the page once an
   const tab = { opener: {} as unknown, location: { href: "" }, close(): void {} };
   (window as unknown as { open: () => unknown }).open = () => tab;
   const location = { href: "https://example.test/page" };
-  await vm.runInNewContext(bundle, { document, window, location, fetch, CompressionStream, DecompressionStream, Blob, Response, atob, btoa, TextDecoder, TextEncoder });
+  await vm.runInNewContext(bundle, {
+    document,
+    window,
+    location,
+    fetch,
+    CompressionStream,
+    DecompressionStream,
+    Blob,
+    Response,
+    atob,
+    btoa,
+    TextDecoder,
+    TextEncoder,
+  });
   assert.deepEqual(requests, [], "the panel loads nothing");
   const root = (document.querySelector("deadhead-panel") as unknown as { shadowRoot: ParentNode }).shadowRoot;
   const button = [...root.querySelectorAll("button")].find((b) => b.textContent === "full report");

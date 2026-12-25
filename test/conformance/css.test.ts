@@ -23,7 +23,10 @@ const stylesheet = renderCss(rules);
 /** Each label's rule id and the selector list it draws on. */
 const labels = [...stylesheet.matchAll(/([^{}]+)\{\s*content:\s*"([^"]+)"/g)].map(([, selectors, label]) => ({
   ruleId: label!.split(" · ")[1]!.split(" ")[0]!,
-  selector: selectors!.split(",\n").map((part) => part.trim().replace(/::after$/, "")).join(", "),
+  selector: selectors!
+    .split(",\n")
+    .map((part) => part.trim().replace(/::after$/, ""))
+    .join(", "),
 }));
 
 /**
@@ -65,7 +68,8 @@ test("deadhead.css outlines every finding the engine reports for a rule it carri
   const missed: Record<string, number> = {};
   for (const { outlined, rendered } of fixtures) {
     for (const ruleId of rendered) {
-      if (carried.has(ruleId) && !outlined.has(ruleId) && !LINKEDOM_MISSES.has(ruleId)) missed[ruleId] = (missed[ruleId] ?? 0) + 1;
+      if (carried.has(ruleId) && !outlined.has(ruleId) && !LINKEDOM_MISSES.has(ruleId))
+        missed[ruleId] = (missed[ruleId] ?? 0) + 1;
     }
   }
   assert.deepEqual(missed, {}, "rule id: fixtures where the engine reports a finding the stylesheet does not outline");

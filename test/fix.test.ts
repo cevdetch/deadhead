@@ -28,9 +28,7 @@ const meta = (overrides: Partial<RuleMeta> & { ruleId: string }): RuleMeta => ({
 });
 
 const fixesFor = (html: string, rules: Rule[]): Fix[] =>
-  run(rules, parseHtml(html), { fix: true }).flatMap((finding) =>
-    finding.fix === null ? [] : [finding.fix],
-  );
+  run(rules, parseHtml(html), { fix: true }).flatMap((finding) => (finding.fix === null ? [] : [finding.fix]));
 
 const removeMeta: Rule = {
   meta: meta({ ruleId: "meta/x", selector: "meta[name]", fix: { op: "remove-element", attr: null, token: null } }),
@@ -61,7 +59,7 @@ test("removing an element sharing a line takes only the element", () => {
 test("standalone removals keep CRLF and remove the entire line", () => {
   const html = '<head>\r\n\t<meta name="a">\r\n<title>t</title>\r\n</head>';
   const fixes = fixesFor(html, [removeMeta]);
-  assert.equal(applyFixes(html, fixes).output, '<head>\r\n<title>t</title>\r\n</head>');
+  assert.equal(applyFixes(html, fixes).output, "<head>\r\n<title>t</title>\r\n</head>");
 });
 
 test("removing an attribute takes the whitespace before it", () => {
@@ -133,7 +131,11 @@ test("fixable() vetoes a fix per finding and leaves the finding reported", () =>
 test("fixable() runs only on the --fix path", () => {
   let calls = 0;
   const counted: Rule = {
-    meta: meta({ ruleId: "meta/count", selector: "meta[name]", fix: { op: "remove-element", attr: null, token: null } }),
+    meta: meta({
+      ruleId: "meta/count",
+      selector: "meta[name]",
+      fix: { op: "remove-element", attr: null, token: null },
+    }),
     fixable: () => {
       calls++;
       return true;
@@ -178,7 +180,10 @@ test("adjacent fixes both apply", () => {
 
 test("applied and skipped come back in document order", () => {
   const { applied } = applyFixes("0123456789", [fix(6, 8), fix(0, 2), fix(3, 5)]);
-  assert.deepEqual(applied.map((f) => f.range[0]), [0, 3, 6]);
+  assert.deepEqual(
+    applied.map((f) => f.range[0]),
+    [0, 3, 6],
+  );
 });
 
 test("replacement text is honoured, not just deletion", () => {
@@ -218,7 +223,10 @@ test("remove-token matches the keyword case-insensitively but leaves survivors a
 });
 
 test("token removal preserves survivors' separators and declines encoded values", () => {
-  assert.match(fixed('<link rel="stylesheet\tshortcut\ticon  mask-icon" href="/f.ico">'), /rel="stylesheet\ticon  mask-icon"/);
+  assert.match(
+    fixed('<link rel="stylesheet\tshortcut\ticon  mask-icon" href="/f.ico">'),
+    /rel="stylesheet\ticon  mask-icon"/,
+  );
   for (const value of ["short&#99;ut icon", "shortcut&#32;icon", "shortcut icon&#32;stylesheet"]) {
     const html = page(`<link rel="${value}" href="/f.ico">`);
     const findings = run([dropShortcut], parseHtml(html), { fix: true });
@@ -237,7 +245,7 @@ test("remove-token declines when it would empty the attribute", () => {
   const html = page('<link rel="shortcut" href="/f.ico">');
   const findings = run([dropShortcut], parseHtml(html));
   assert.equal(findings.length, 1, "still reported");
-  assert.equal(findings[0]?.fix, null, "but not fixed: rel=\"\" means something else");
+  assert.equal(findings[0]?.fix, null, 'but not fixed: rel="" means something else');
 });
 
 test("remove-token declines on an unquoted value, which can hold only one token", () => {
@@ -473,5 +481,9 @@ test("a meta carrying two keys is never removed whole: the finding stays, the fi
     assert.equal(findings.length, 1, extra);
     assert.equal(findings[0]?.fix, null, extra);
   }
-  assert.equal(fixesFor('<html><head><meta name="a" content="x"></head><body></body></html>', [removeMeta]).length, 1, "one key: removed as before");
+  assert.equal(
+    fixesFor('<html><head><meta name="a" content="x"></head><body></body></html>', [removeMeta]).length,
+    1,
+    "one key: removed as before",
+  );
 });

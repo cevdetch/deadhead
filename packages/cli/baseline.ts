@@ -52,7 +52,12 @@ export async function readBaseline(path: string): Promise<Baseline> {
     if (!("version" in value) || !("entries" in value)) {
       throw new BaselineError(`${path}: not a deadhead baseline (expected { version: 1, entries })`);
     }
-    if (value.version !== 1 || typeof value.entries !== "object" || value.entries === null || Array.isArray(value.entries)) {
+    if (
+      value.version !== 1 ||
+      typeof value.entries !== "object" ||
+      value.entries === null ||
+      Array.isArray(value.entries)
+    ) {
       throw new BaselineError(`${path}: not a deadhead baseline (expected { version: 1, entries })`);
     }
     for (const [file, perRule] of Object.entries(value.entries)) {

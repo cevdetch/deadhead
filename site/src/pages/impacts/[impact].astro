@@ -12,7 +12,10 @@ export async function getStaticPaths() {
   const intros = new Map((await getCollection("impacts")).map((entry) => [entry.id, entry]));
   const orphans = [...intros.keys()].filter((id) => !byImpact.has(id as Impact));
   if (orphans.length > 0) throw new Error(`content/impacts: no rule carries the impact ${orphans.join(", ")}`);
-  return [...byImpact].map(([impact, rules]) => ({ params: { impact }, props: { impact, rules, intro: intros.get(impact) } }));
+  return [...byImpact].map(([impact, rules]) => ({
+    params: { impact },
+    props: { impact, rules, intro: intros.get(impact) },
+  }));
 }
 
 const { impact, rules, intro } = Astro.props as {
@@ -27,7 +30,12 @@ const Intro = intro === undefined ? undefined : (await render(intro)).Content;
   title={`${impactLabels[impact]} impact: ${rules.length} HTML lint rules`}
   description={intro?.data.description ?? impactBlurbs[impact]}
 >
-  <RuleGroup back={{ href: "/impacts", label: "impacts" }} heading={impactLabels[impact]} blurb={impactBlurbs[impact]} rules={rules}>
+  <RuleGroup
+    back={{ href: "/impacts", label: "impacts" }}
+    heading={impactLabels[impact]}
+    blurb={impactBlurbs[impact]}
+    rules={rules}
+  >
     {Intro && <Intro />}
   </RuleGroup>
 </Layout>

@@ -10,7 +10,5 @@ import type { CheckFn } from "../../types.ts";
  */
 export const check: CheckFn = (doc, ctx) => {
   const declarations = doc.querySelectorAll("meta[charset]");
-  return declarations
-    .slice(1)
-    .map((extra) => ctx.report(extra, { detail: "duplicate charset declaration" }));
+  return declarations.slice(1).map((extra) => ctx.report(extra, { detail: "duplicate charset declaration" }));
 };

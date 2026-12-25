@@ -10,13 +10,7 @@
 
 export const STATUS = ["avoid", "recommended", "situational"] as const;
 export const SEVERITY = ["harmful", "deprecated", "unnecessary"] as const;
-export const STANDARDS_BASIS = [
-  "spec",
-  "spec-obsolete",
-  "browser-convention",
-  "vendor",
-  "community",
-] as const;
+export const STANDARDS_BASIS = ["spec", "spec-obsolete", "browser-convention", "vendor", "community"] as const;
 export const DETECTABILITY = ["yes", "partial", "no"] as const;
 export const KIND = ["element", "document"] as const;
 export const SCOPE = ["head", "body", "any"] as const;
@@ -28,14 +22,7 @@ export const FIX_OP = [
   "remove-tokens",
   "none",
 ] as const;
-export const IMPACTS = [
-  "performance",
-  "interop",
-  "a11y",
-  "seo",
-  "security",
-  "maintainability",
-] as const;
+export const IMPACTS = ["performance", "interop", "a11y", "seo", "security", "maintainability"] as const;
 
 /**
  * Tags are topics: the feature area or platform a rule is about. They exist
@@ -142,7 +129,16 @@ export type RuleMeta = {
 
 /** Metadata consumed by the engine; documentation fields stay in the full registry. */
 export const RUNTIME_META_KEYS = [
-  "ruleId", "description", "severity", "detectability", "kind", "scope", "selector", "match", "fix", "replacement",
+  "ruleId",
+  "description",
+  "severity",
+  "detectability",
+  "kind",
+  "scope",
+  "selector",
+  "match",
+  "fix",
+  "replacement",
 ] as const;
 export type RuntimeRuleMeta = Pick<RuleMeta, (typeof RUNTIME_META_KEYS)[number]>;
 

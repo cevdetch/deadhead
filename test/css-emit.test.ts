@@ -31,10 +31,7 @@ test("the scope prefix distributes over every comma branch", () => {
     scoped({ scope: "head", selector: "meta[name], meta[property]" }),
     "head meta[name],\nhead meta[property]",
   );
-  assert.equal(
-    scoped({ scope: "any", selector: "meta[name], meta[property]" }),
-    "meta[name],\nmeta[property]",
-  );
+  assert.equal(scoped({ scope: "any", selector: "meta[name], meta[property]" }), "meta[name],\nmeta[property]");
 });
 
 test("the scope prefix distributes and no branch emits empty", async () => {
@@ -74,7 +71,10 @@ test("each rules.json selector with a value survives the emit", () => {
     const outputs = emitted.split(",\n").map((part) => part.trim());
     assert.ok(outputs.length >= inputs.length, rule.meta.ruleId);
     for (const input of inputs) {
-      assert.ok(outputs.some((output) => output.includes(input)), `${rule.meta.ruleId}: lost ${JSON.stringify(input)}`);
+      assert.ok(
+        outputs.some((output) => output.includes(input)),
+        `${rule.meta.ruleId}: lost ${JSON.stringify(input)}`,
+      );
     }
   }
 });
@@ -105,10 +105,16 @@ test("an SVG camelCase element gets its camelCase spelling in the stylesheet", a
 test("importing build-css writes nothing", async () => {
   const { stat } = await import("node:fs/promises");
   const out = new URL("../packages/browser/deadhead.css", import.meta.url);
-  const before = await stat(out).then((s) => s.mtimeMs, () => 0);
+  const before = await stat(out).then(
+    (s) => s.mtimeMs,
+    () => 0,
+  );
   const mod = await import("../scripts/build-css.ts?probe=" + Date.now());
   assert.equal(typeof mod.renderCss, "function");
-  const after = await stat(out).then((s) => s.mtimeMs, () => 0);
+  const after = await stat(out).then(
+    (s) => s.mtimeMs,
+    () => 0,
+  );
   assert.equal(after, before);
 });
 

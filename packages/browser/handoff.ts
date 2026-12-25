@@ -36,7 +36,8 @@ const pipe = async (bytes: Uint8Array, stream: CompressionStream | Decompression
 /** Text as base64url of its deflate-raw bytes. */
 export async function pack(text: string): Promise<string> {
   const bytes = new TextEncoder().encode(text);
-  if (bytes.byteLength > MAX_TEXT_BYTES) throw new RangeError("HTML in a link is limited to 10 MiB. Open a file instead.");
+  if (bytes.byteLength > MAX_TEXT_BYTES)
+    throw new RangeError("HTML in a link is limited to 10 MiB. Open a file instead.");
   return toBase64Url(await pipe(bytes, new CompressionStream("deflate-raw")));
 }
 
@@ -52,8 +53,10 @@ export async function unpack(payload: string): Promise<string | null> {
         controller.enqueue(chunk);
       },
     });
-    const stream = new Blob([new Uint8Array(fromBase64Url(payload))]).stream()
-      .pipeThrough(new DecompressionStream("deflate-raw")).pipeThrough(bounded);
+    const stream = new Blob([new Uint8Array(fromBase64Url(payload))])
+      .stream()
+      .pipeThrough(new DecompressionStream("deflate-raw"))
+      .pipeThrough(bounded);
     return new TextDecoder("utf-8", { fatal: true }).decode(await new Response(stream).arrayBuffer());
   } catch {
     return null;

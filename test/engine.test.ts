@@ -113,7 +113,9 @@ test("a doctype finding points at the doctype and never carries a fix", () => {
       return doctype === null ? [] : [ctx.report(doctype)];
     },
   };
-  const [finding, ...rest] = lint(`<!-- a comment -->\n<!DOCTYPE html SYSTEM "about:legacy-compat">\n<html></html>`, [rule]);
+  const [finding, ...rest] = lint(`<!-- a comment -->\n<!DOCTYPE html SYSTEM "about:legacy-compat">\n<html></html>`, [
+    rule,
+  ]);
   assert.equal(rest.length, 0);
   assert.ok(finding);
   assert.equal(finding.node.tag, "!doctype");
@@ -232,15 +234,30 @@ test("findings on one element come in rule order, whatever bucket found them", (
 
 test("makeDocumentQueries narrows by leading tag and keeps document order", async () => {
   const { makeDocumentQueries } = await import("../packages/core/port.ts");
-  const nodes = [{ t: "meta", a: "x" }, { t: "link", a: "y" }, { t: "meta", a: "z" }];
-  const byTag = new Map([["meta", [nodes[0]!, nodes[2]!]], ["link", [nodes[1]!]]]);
+  const nodes = [
+    { t: "meta", a: "x" },
+    { t: "link", a: "y" },
+    { t: "meta", a: "z" },
+  ];
+  const byTag = new Map([
+    ["meta", [nodes[0]!, nodes[2]!]],
+    ["link", [nodes[1]!]],
+  ]);
   let ported = 0;
   const portFor = (n: { t: string; a: string }) => {
     ported++;
-    return { tag: n.t, attr: (k: string) => (k === "name" ? n.a : undefined), hasAttr: (k: string) => k === "name", attrNames: () => ["name"] } as never;
+    return {
+      tag: n.t,
+      attr: (k: string) => (k === "name" ? n.a : undefined),
+      hasAttr: (k: string) => k === "name",
+      attrNames: () => ["name"],
+    } as never;
   };
   const q = makeDocumentQueries(nodes, byTag, portFor);
-  assert.deepEqual(q.querySelectorAll("meta[name]").map((p) => p.attr("name")), ["x", "z"]);
+  assert.deepEqual(
+    q.querySelectorAll("meta[name]").map((p) => p.attr("name")),
+    ["x", "z"],
+  );
   assert.equal(ported, 2);
 });
 
