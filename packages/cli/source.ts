@@ -20,8 +20,14 @@ export type LintOptions = { skipTemplates?: boolean; fix?: boolean; headOnly?: b
  */
 const MAX_FIX_PASSES = 10;
 
-function analyse(source: string, compiled: CompiledRules, options: LintOptions): {
-  findings: Finding[]; warnings: { line: number; id: string }[]; page: boolean;
+function analyse(
+  source: string,
+  compiled: CompiledRules,
+  options: LintOptions,
+): {
+  findings: Finding[];
+  warnings: { line: number; id: string }[];
+  page: boolean;
 } {
   const parsed = parseHtml(source);
   const suppressions = parseSuppressions(parsed.comments);
@@ -49,7 +55,11 @@ export function lintSource(
   compiled: CompiledRules,
   options: LintOptions,
 ): {
-  file: string; findings: Finding[]; initialFindings: Finding[]; fixed: number; output: string;
+  file: string;
+  findings: Finding[];
+  initialFindings: Finding[];
+  fixed: number;
+  output: string;
   warnings: { line: number; id: string }[];
   /** Whether the original source was checked as a page; false for a fragment. */
   page: boolean;
@@ -63,9 +73,7 @@ export function lintSource(
 
   if (options.fix === true) {
     for (let pass = 0; pass < MAX_FIX_PASSES; pass++) {
-      const fixes = analysis.findings
-        .map((finding) => finding.fix)
-        .filter((fix) => fix !== null);
+      const fixes = analysis.findings.map((finding) => finding.fix).filter((fix) => fix !== null);
       if (fixes.length === 0) break;
 
       const result = applyFixes(current, fixes);

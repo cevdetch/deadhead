@@ -96,10 +96,19 @@ export async function render(
   const start = performance.now();
   const profile = await mkdtemp(join(tmpdir(), "deadhead-chromium-"));
   try {
-    const dom = await dumpDom(options.binary ?? process.env["CHROMIUM"] ?? "chromium", url, profile, options.timeoutMs ?? 45_000);
+    const dom = await dumpDom(
+      options.binary ?? process.env["CHROMIUM"] ?? "chromium",
+      url,
+      profile,
+      options.timeoutMs ?? 45_000,
+    );
     return { dom, error: null, ms: Math.round(performance.now() - start) };
   } catch (error) {
-    return { dom: null, error: (error instanceof Error ? error.message : String(error)).slice(0, 300), ms: Math.round(performance.now() - start) };
+    return {
+      dom: null,
+      error: (error instanceof Error ? error.message : String(error)).slice(0, 300),
+      ms: Math.round(performance.now() - start),
+    };
   } finally {
     // A failed cleanup leaves a directory in the temp dir; it must not fail the visit.
     await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).catch(() => {});

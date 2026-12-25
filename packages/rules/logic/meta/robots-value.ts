@@ -86,8 +86,7 @@ const paramOk = (name: string, value: string): boolean => {
 const WHITESPACE = /[\t\n\f\r ]+/;
 
 /** The name an item opens with: everything before its first colon or space. */
-const leadingName = (item: string): string =>
-  stripAsciiWhitespace(item).split(/[:\t\n\f\r ]/, 1)[0] ?? "";
+const leadingName = (item: string): string => stripAsciiWhitespace(item).split(/[:\t\n\f\r ]/, 1)[0] ?? "";
 
 /**
  * Split `content` into items. Google accepts RFC 822 and RFC 850 dates for

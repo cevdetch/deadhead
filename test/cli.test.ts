@@ -27,7 +27,9 @@ delete cliEnv["NODE_DISABLE_COLORS"];
 
 const deadhead = (...args: string[]) => {
   const result = spawnSync(process.execPath, [BIN, ...args], {
-    cwd: ROOT, encoding: "utf8", env: cliEnv,
+    cwd: ROOT,
+    encoding: "utf8",
+    env: cliEnv,
   });
   assert.ifError(result.error);
   return result;
@@ -112,7 +114,8 @@ test("exit 2 for usage and I/O errors, never 1", () => {
 });
 
 test("unsupported stdin flags and invalid jobs fail with usage exit 2", async (t) => {
-  const source = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>t</title></head><body></body></html>';
+  const source =
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>t</title></head><body></body></html>';
   for (const args of [
     ["--jobs=bad", "-"],
     ["--jobs=0", "-"],
@@ -124,7 +127,10 @@ test("unsupported stdin flags and invalid jobs fail with usage exit 2", async (t
   ]) {
     await t.test(args.join(" "), () => {
       const result = spawnSync(process.execPath, [BIN, "--format=json", ...args], {
-        cwd: ROOT, encoding: "utf8", input: source, timeout: 10_000,
+        cwd: ROOT,
+        encoding: "utf8",
+        input: source,
+        timeout: 10_000,
       });
       assert.equal(result.status, 2);
       assert.equal(result.stdout, "");
@@ -137,7 +143,10 @@ test("unsupported stdin flags and invalid jobs fail with usage exit 2", async (t
     try {
       await writeFile(join(dir, "deadhead.config.ts"), 'export default { baseline: "unused.json" };\n');
       const result = spawnSync(process.execPath, [BIN, "-"], {
-        cwd: dir, encoding: "utf8", input: source, timeout: 10_000,
+        cwd: dir,
+        encoding: "utf8",
+        input: source,
+        timeout: 10_000,
       });
       assert.equal(result.status, 2);
       assert.equal(result.stdout, "");
@@ -180,7 +189,17 @@ test("sarif output is parseable and declares every rule it references", () => {
   const report = JSON.parse(run.stdout) as {
     version: string;
     runs: {
-      tool: { driver: { rules: { id: string; helpUri: string; shortDescription: { text: string }; fullDescription: { text: string }; help: { text: string } }[] } };
+      tool: {
+        driver: {
+          rules: {
+            id: string;
+            helpUri: string;
+            shortDescription: { text: string };
+            fullDescription: { text: string };
+            help: { text: string };
+          }[];
+        };
+      };
       results: { ruleId: string; level: string; locations: unknown[] }[];
     }[];
   };
@@ -234,7 +253,10 @@ test("directories are walked, globs are expanded by the CLI, files are taken as 
 
 test("node_modules is never walked", async () => {
   const files = await collectFiles(["."]);
-  assert.deepEqual(files.filter((f) => f.includes("node_modules")), []);
+  assert.deepEqual(
+    files.filter((f) => f.includes("node_modules")),
+    [],
+  );
 });
 
 // --- --fix, --config, --baseline --------------------------------------------
@@ -298,7 +320,11 @@ test("a config file supplies defaults, and flags beat it", async () => {
 
     const run = spawnSync(process.execPath, [BIN, "--format=json"], { cwd: dir, encoding: "utf8" });
     const report = JSON.parse(run.stdout) as { results: { file: string }[] };
-    assert.deepEqual(report.results.map((r) => r.file), [join("site", "page.html")], "vendor ignored");
+    assert.deepEqual(
+      report.results.map((r) => r.file),
+      [join("site", "page.html")],
+      "vendor ignored",
+    );
     assert.equal(run.status, 0, "failOn: harmful is not met by unnecessary findings");
 
     // An explicit flag overrides the config's failOn.
@@ -318,10 +344,7 @@ test("head-only mode is announced on stderr, and --no-head-only silences it", as
       .filter((rule) => rule.meta.kind === "element" && rule.meta.scope !== "head")
       .map((rule) => `      "${rule.meta.ruleId}": "off",`);
     assert.ok(off.length > 0, "the fixture set has body-scoped rules to switch off");
-    await writeFile(
-      join(dir, "deadhead.config.ts"),
-      `export default {\n  rules: {\n${off.join("\n")}\n  },\n};`,
-    );
+    await writeFile(join(dir, "deadhead.config.ts"), `export default {\n  rules: {\n${off.join("\n")}\n  },\n};`);
 
     const run = spawnSync(process.execPath, [BIN, file], { cwd: dir, encoding: "utf8" });
     assert.equal(run.status, 1, "head findings are still reported");
@@ -391,7 +414,10 @@ test("no rel keyword rule removes the whole element", () => {
   // live feed. remove-tokens (dead keywords) or remove-token / remove-attribute
   // (one named thing) are the safe ops.
   const wrong = relRules.filter((rule) => rule.meta.fix.op === "remove-element");
-  assert.deepEqual(wrong.map((rule) => rule.meta.ruleId), []);
+  assert.deepEqual(
+    wrong.map((rule) => rule.meta.ruleId),
+    [],
+  );
 });
 
 test("a dead keyword next to a live one loses the keyword, never the link", () => {
@@ -405,7 +431,10 @@ test("a dead keyword next to a live one loses the keyword, never the link", () =
     );
     assert.ok(dead, `${rule.meta.ruleId} has a fixable rel keyword`);
     const html = page(dead.value);
-    const out = applyFixes(html, run([rule], parseHtml(html), { fix: true }).flatMap((f) => (f.fix ? [f.fix] : []))).output;
+    const out = applyFixes(
+      html,
+      run([rule], parseHtml(html), { fix: true }).flatMap((f) => (f.fix ? [f.fix] : [])),
+    ).output;
     assert.match(out, /<link rel="alternate" href="\/feed\.xml">/, rule.meta.ruleId);
   }
 });
@@ -441,10 +470,7 @@ test("a config that ignores every HTML file says so", async () => {
   await sandbox(async (dir) => {
     await mkdir(join(dir, "site"));
     await copyFixture("meta/http-equiv-x-ua-compatible", join(dir, "site"), "page.html");
-    await writeFile(
-      join(dir, "deadhead.config.ts"),
-      `export default { include: ["site"], ignore: ["site/**"] };`,
-    );
+    await writeFile(join(dir, "deadhead.config.ts"), `export default { include: ["site"], ignore: ["site/**"] };`);
     const run = spawnSync(process.execPath, [BIN], { cwd: dir, encoding: "utf8" });
     assert.equal(run.status, 2, run.stderr);
     assert.match(run.stderr, /every HTML file in: site is ignored by config/);
@@ -473,7 +499,10 @@ test("--jobs gives the same report as a serial run", async () => {
 
 test("- reads stdin and --stdin-filename names it", () => {
   const run = spawnSync(process.execPath, [BIN, "--format=json", "--stdin-filename=page.html", "-"], {
-    cwd: ROOT, encoding: "utf8", input: '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><title>x</title></head></html>',
+    cwd: ROOT,
+    encoding: "utf8",
+    input:
+      '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><title>x</title></head></html>',
   });
   const report = JSON.parse(run.stdout);
   assert.equal(report.results[0].file, "page.html");
@@ -484,7 +513,13 @@ test("--quiet drops findings below --fail-on; --output-file writes the report", 
   const dir = await mkdtemp(join(tmpdir(), "dh-"));
   try {
     const out = join(dir, "report.json");
-    const run = deadhead("--format=json", "--quiet", "--fail-on=harmful", `--output-file=${out}`, "test/fixtures/meta/http-equiv-x-ua-compatible/invalid.html");
+    const run = deadhead(
+      "--format=json",
+      "--quiet",
+      "--fail-on=harmful",
+      `--output-file=${out}`,
+      "test/fixtures/meta/http-equiv-x-ua-compatible/invalid.html",
+    );
     assert.equal(run.stdout, "");
     const report = JSON.parse(await readFile(out, "utf8"));
     assert.deepEqual(report.results[0].findings, []);
@@ -503,7 +538,10 @@ test("a suppression naming an unknown rule id warns on stderr", async () => {
   const dir = await mkdtemp(join(tmpdir(), "dh-"));
   try {
     const file = join(dir, "a.html");
-    await writeFile(file, '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>x</title>\n<!-- deadhead-disable-next-line meta/nope -->\n</head></html>\n');
+    await writeFile(
+      file,
+      '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>x</title>\n<!-- deadhead-disable-next-line meta/nope -->\n</head></html>\n',
+    );
     const run = deadhead(file);
     assert.match(run.stderr, /unknown rule id `meta\/nope`/);
   } finally {
@@ -514,8 +552,14 @@ test("a suppression naming an unknown rule id warns on stderr", async () => {
 test("a suppression naming a rule disabled by config does not warn", async () => {
   const dir = await mkdtemp(join(tmpdir(), "dh-"));
   try {
-    await writeFile(join(dir, "deadhead.config.ts"), `export default { rules: { "meta/http-equiv-x-ua-compatible": "off" } };\n`);
-    await writeFile(join(dir, "a.html"), '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>x</title>\n<!-- deadhead-disable-next-line meta/http-equiv-x-ua-compatible -->\n<meta http-equiv="X-UA-Compatible" content="IE=edge">\n</head></html>\n');
+    await writeFile(
+      join(dir, "deadhead.config.ts"),
+      `export default { rules: { "meta/http-equiv-x-ua-compatible": "off" } };\n`,
+    );
+    await writeFile(
+      join(dir, "a.html"),
+      '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>x</title>\n<!-- deadhead-disable-next-line meta/http-equiv-x-ua-compatible -->\n<meta http-equiv="X-UA-Compatible" content="IE=edge">\n</head></html>\n',
+    );
     const run = spawnSync(process.execPath, [BIN, join(dir, "a.html")], { cwd: dir, encoding: "utf8" });
     assert.doesNotMatch(run.stderr, /unknown rule id/);
   } finally {

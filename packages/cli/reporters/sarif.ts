@@ -53,9 +53,7 @@ export const sarif = (results: FileResult[], version: string): string => {
         ruleId: finding.ruleId,
         level: LEVEL[finding.severity],
         message: {
-          text: finding.detail === undefined
-            ? finding.message
-            : `${finding.message} (${finding.detail})`,
+          text: finding.detail === undefined ? finding.message : `${finding.message} (${finding.detail})`,
         },
         locations: [
           {

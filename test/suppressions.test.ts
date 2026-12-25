@@ -33,16 +33,7 @@ test("a bare disable-next-line suppresses every rule", () => {
 });
 
 test("disable runs until enable", () => {
-  const is = at(
-    [
-      "1",
-      "<!-- deadhead-disable meta/x -->",
-      "3",
-      "4",
-      "<!-- deadhead-enable -->",
-      "6",
-    ].join("\n"),
-  );
+  const is = at(["1", "<!-- deadhead-disable meta/x -->", "3", "4", "<!-- deadhead-enable -->", "6"].join("\n"));
   assert.equal(is("meta/x", 1), false);
   assert.equal(is("meta/x", 3), true);
   assert.equal(is("meta/x", 4), true);
@@ -57,14 +48,7 @@ test("an unclosed disable runs to the end of the file", () => {
 });
 
 test("enable with ids closes only those blocks", () => {
-  const is = at(
-    [
-      "<!-- deadhead-disable meta/x, meta/y -->",
-      "2",
-      "<!-- deadhead-enable meta/x -->",
-      "4",
-    ].join("\n"),
-  );
+  const is = at(["<!-- deadhead-disable meta/x, meta/y -->", "2", "<!-- deadhead-enable meta/x -->", "4"].join("\n"));
   assert.equal(is("meta/x", 2), true);
   assert.equal(is("meta/x", 4), false);
   assert.equal(is("meta/y", 4), true, "meta/y was never re-enabled");
@@ -83,11 +67,7 @@ test("ordinary comments are not directives", () => {
 });
 
 test("line numbers survive multi-line comments before the directive", () => {
-  const is = at(
-    ["<!--", "a banner", "comment", "-->", "<!-- deadhead-disable-next-line meta/x -->", "6"].join(
-      "\n",
-    ),
-  );
+  const is = at(["<!--", "a banner", "comment", "-->", "<!-- deadhead-disable-next-line meta/x -->", "6"].join("\n"));
   assert.equal(is("meta/x", 6), true);
   assert.equal(is("meta/x", 5), false);
 });
@@ -99,7 +79,12 @@ test("a finding with no line can never be suppressed", () => {
 
 test("ids lists every rule id named in a directive with its line", () => {
   const s = suppressions(
-    ["<!-- deadhead-disable-next-line meta/a -->", "x", "<!-- deadhead-disable meta/b -->", "<!-- deadhead-enable meta/b -->"].join("\n"),
+    [
+      "<!-- deadhead-disable-next-line meta/a -->",
+      "x",
+      "<!-- deadhead-disable meta/b -->",
+      "<!-- deadhead-enable meta/b -->",
+    ].join("\n"),
   );
   assert.deepEqual(s.ids(), [
     { line: 1, id: "meta/a" },

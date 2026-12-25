@@ -19,7 +19,10 @@ export type RuleDoc = {
 };
 
 export function ruleMarkdown(rule: RuleDoc, url: string): string {
-  const dates = rule.modified === rule.pubDate ? `- Published: ${rule.pubDate}` : `- Published: ${rule.pubDate}; updated: ${rule.modified}`;
+  const dates =
+    rule.modified === rule.pubDate
+      ? `- Published: ${rule.pubDate}`
+      : `- Published: ${rule.pubDate}; updated: ${rule.modified}`;
   const header = [
     `# ${rule.title}`,
     "",

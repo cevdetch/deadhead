@@ -69,14 +69,26 @@ export function describeError(error: unknown): string {
   return `${error.message}: ${cause.message || (typeof code === "string" ? code : cause.name)}`;
 }
 
-type Attempt = Pick<FetchResult, "finalUrl" | "status" | "contentType" | "bytes" | "truncated" | "error" | "errorMessage" | "body">;
+type Attempt = Pick<
+  FetchResult,
+  "finalUrl" | "status" | "contentType" | "bytes" | "truncated" | "error" | "errorMessage" | "body"
+>;
 
 async function attempt(target: string, headers: Record<string, string>, timeoutMs: number): Promise<Attempt> {
   try {
     const res = await fetch(target, { headers, redirect: "follow", signal: AbortSignal.timeout(timeoutMs) });
     const { body, truncated } = await readCapped(res);
     const contentType = res.headers.get("content-type");
-    return { finalUrl: res.url, status: res.status, contentType, bytes: body.byteLength, truncated, error: null, errorMessage: null, body };
+    return {
+      finalUrl: res.url,
+      status: res.status,
+      contentType,
+      bytes: body.byteLength,
+      truncated,
+      error: null,
+      errorMessage: null,
+      body,
+    };
   } catch (error) {
     const empty = { finalUrl: null, status: null, contentType: null, bytes: 0, truncated: false, body: null };
     return { ...empty, error: errorKind(error), errorMessage: describeError(error).slice(0, 300) };
@@ -110,7 +122,10 @@ export async function fetchSite(domain: string, options: FetchOptions = {}): Pro
 
   const robotsStart = performance.now();
   try {
-    const res = await fetch(url(domain, "/robots.txt"), { headers, signal: AbortSignal.timeout(options.robotsTimeoutMs ?? 10_000) });
+    const res = await fetch(url(domain, "/robots.txt"), {
+      headers,
+      signal: AbortSignal.timeout(options.robotsTimeoutMs ?? 10_000),
+    });
     if (res.ok && disallowsRoot(await res.text())) result.robots = "disallowed";
   } catch {
     // A missing or failing robots.txt allows.

@@ -26,8 +26,7 @@ import {
  * `scripts/schema.ts` imports them. A site that accepted a `severity` the
  * engine rejects would publish a rule page for a rule that cannot run.
  */
-const enumOf = <T extends string>(values: readonly T[]) =>
-  z.enum(values as unknown as [T, ...T[]]);
+const enumOf = <T extends string>(values: readonly T[]) => z.enum(values as unknown as [T, ...T[]]);
 
 const rules = defineCollection({
   loader: glob({
@@ -80,7 +79,10 @@ const posts = defineCollection({
       pubDate: z.coerce.date(),
       updatedDate: z.coerce.date().optional(),
       draft: z.boolean().default(false),
-      results: z.string().regex(/^[\w.-]+\.json$/).optional(),
+      results: z
+        .string()
+        .regex(/^[\w.-]+\.json$/)
+        .optional(),
     })
     .strict(),
 });

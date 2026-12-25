@@ -11,7 +11,5 @@ import type { CheckFn } from "../../types.ts";
  */
 export const check: CheckFn = (doc, ctx) => {
   const elements = doc.querySelectorAll("base");
-  return elements
-    .slice(1)
-    .map((extra) => ctx.report(extra, { detail: "duplicate base element" }));
+  return elements.slice(1).map((extra) => ctx.report(extra, { detail: "duplicate base element" }));
 };

@@ -1,12 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  type Issue,
-  splitFrontmatter,
-  validateFrontmatter,
-  validateProse,
-} from "../scripts/schema.ts";
+import { type Issue, splitFrontmatter, validateFrontmatter, validateProse } from "../scripts/schema.ts";
 import { TAGS } from "../packages/core/vocabulary.ts";
 
 // --- frontmatter fence ------------------------------------------------------
@@ -106,7 +101,19 @@ test("TAGS is alphabetical and free of duplicates", () => {
 });
 
 test("tags are topics: namespace, scope and impact names are not tags", () => {
-  for (const repeat of ["meta", "link", "attr", "script", "head", "body", "seo", "security", "a11y", "performance", "legacy"]) {
+  for (const repeat of [
+    "meta",
+    "link",
+    "attr",
+    "script",
+    "head",
+    "body",
+    "seo",
+    "security",
+    "a11y",
+    "performance",
+    "legacy",
+  ]) {
     assert.match(messages({ tags: [repeat] }).join("\n"), /unknown value/, repeat);
   }
 });
@@ -160,7 +167,16 @@ test("an attribute-selector title passes", () => {
 });
 
 test("a head-namespace title without < passes", () => {
-  assert.deepEqual(messages({ ruleId: "head/title", kind: "document", title: "Head with no title", selector: undefined, match: "logic" }), []);
+  assert.deepEqual(
+    messages({
+      ruleId: "head/title",
+      kind: "document",
+      title: "Head with no title",
+      selector: undefined,
+      match: "logic",
+    }),
+    [],
+  );
 });
 
 test("updatedDate is optional, later than pubDate and not in the future", () => {
@@ -204,10 +220,7 @@ test("an unsupported selector fails the rule, with the offset of the offending t
 test("kind: element needs a selector; kind: document needs logic", () => {
   const withoutSelector = base();
   delete withoutSelector["selector"];
-  assert.match(
-    messages({ ...withoutSelector, selector: undefined }).join("\n"),
-    /required for `kind: "element"`/,
-  );
+  assert.match(messages({ ...withoutSelector, selector: undefined }).join("\n"), /required for `kind: "element"`/);
   assert.match(
     messages({ ...withoutSelector, selector: undefined, kind: "document" }).join("\n"),
     /decided by code; set `match: "logic"`/,
@@ -220,10 +233,7 @@ test("kind: element needs a selector; kind: document needs logic", () => {
 test("remove-attribute must name the attribute it removes", () => {
   // The op alone is not actionable: knowing a rule removes *an* attribute says
   // nothing about which one, and the fixer would have to guess.
-  assert.match(
-    messages({ fix: { op: "remove-attribute" } }).join("\n"),
-    /required for `remove-attribute`/,
-  );
+  assert.match(messages({ fix: { op: "remove-attribute" } }).join("\n"), /required for `remove-attribute`/);
   assert.match(
     messages({ fix: { op: "remove-attribute", attr: "TYPE" } }).join("\n"),
     /required for `remove-attribute`/,
@@ -240,14 +250,8 @@ test("only the attribute ops take an attr", () => {
 });
 
 test("remove-token needs both the attribute and the keyword", () => {
-  assert.match(
-    messages({ fix: { op: "remove-token", attr: "rel" } }).join("\n"),
-    /required for `remove-token`/,
-  );
-  assert.match(
-    messages({ fix: { op: "remove-token", token: "shortcut" } }).join("\n"),
-    /required for `remove-token`/,
-  );
+  assert.match(messages({ fix: { op: "remove-token", attr: "rel" } }).join("\n"), /required for `remove-token`/);
+  assert.match(messages({ fix: { op: "remove-token", token: "shortcut" } }).join("\n"), /required for `remove-token`/);
   // A keyword is one whitespace-separated token by definition.
   assert.match(
     messages({ fix: { op: "remove-token", attr: "rel", token: "shortcut icon" } }).join("\n"),
@@ -327,10 +331,7 @@ test("remove-tokens rejects a compound testing the same attribute twice", () => 
 test("remove-attributes takes no attr or token, and needs a bare [attr] test", () => {
   const coords = { selector: "a[coords], a[shape]" };
   assert.deepEqual(messages({ ...coords, fix: { op: "remove-attributes" } }), []);
-  assert.match(
-    messages({ ...coords, fix: { op: "remove-attributes", attr: "coords" } }).join("\n"),
-    /take an `attr`/,
-  );
+  assert.match(messages({ ...coords, fix: { op: "remove-attributes", attr: "coords" } }).join("\n"), /take an `attr`/);
   assert.match(
     messages({ ...coords, fix: { op: "remove-attributes", token: "x" } }).join("\n"),
     /only `remove-token` takes a `token`/,
@@ -362,7 +363,7 @@ test("remove-attributes rejects a missing selector", () => {
   );
 });
 
-test("match only accepts \"logic\"", () => {
+test('match only accepts "logic"', () => {
   assert.match(messages({ match: "regex" }).join("\n"), /only supported value is "logic"/);
 });
 
@@ -403,10 +404,7 @@ test("the intro paragraph is required", () => {
 
 test("status picks the Why heading", () => {
   assert.match(prose(body({ why: "Why use" })).join("\n"), /expected `## Why avoid`/);
-  assert.match(
-    prose(body({ why: "Why avoid" }), "recommended").join("\n"),
-    /expected `## Why use`/,
-  );
+  assert.match(prose(body({ why: "Why avoid" }), "recommended").join("\n"), /expected `## Why use`/);
   // situational rules may frame it either way
   assert.deepEqual(prose(body({ why: "Why use" }), "situational"), []);
   assert.deepEqual(prose(body({ why: "Why avoid" }), "situational"), []);
@@ -417,10 +415,7 @@ test("sections must appear in order, with none missing or extra", () => {
     prose(body({ sections: ["Detectability", "Use instead", "Resources"] })).join("\n"),
     /expected `## Use instead` here, found `## Detectability`/,
   );
-  assert.match(
-    prose(body({ sections: ["Use instead", "Resources"] })).join("\n"),
-    /missing `## Resources` section/,
-  );
+  assert.match(prose(body({ sections: ["Use instead", "Resources"] })).join("\n"), /missing `## Resources` section/);
   assert.match(
     prose(body({ sections: ["Use instead", "Detectability", "Resources", "Notes"] })).join("\n"),
     /unexpected `## Notes` section/,
@@ -432,10 +427,7 @@ test("Resources needs at least two entries", () => {
     prose(body({ resources: ["- https://example.com/only\n"] })).join("\n"),
     /at least two independent sources, found 1/,
   );
-  assert.deepEqual(
-    prose(body({ resources: ["1. https://example.com/one\n", "2. https://example.com/two\n"] })),
-    [],
-  );
+  assert.deepEqual(prose(body({ resources: ["1. https://example.com/one\n", "2. https://example.com/two\n"] })), []);
   // A nested item is a detail of its parent, not a second source.
   assert.match(
     prose(body({ resources: ["- https://example.com/one\n", "    - a note about it\n"] })).join("\n"),

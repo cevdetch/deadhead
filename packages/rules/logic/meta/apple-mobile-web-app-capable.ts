@@ -19,5 +19,7 @@ const hasRel = (element: ElementPort, token: string): boolean =>
  */
 export const fixable: FixableFn = (element) => {
   const siblings = element.parent()?.children() ?? [];
-  return siblings.some((el) => hasRel(el, "manifest")) && !siblings.some((el) => hasRel(el, "apple-touch-startup-image"));
+  return (
+    siblings.some((el) => hasRel(el, "manifest")) && !siblings.some((el) => hasRel(el, "apple-touch-startup-image"))
+  );
 };

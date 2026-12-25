@@ -10,7 +10,11 @@ import { render, stopAll } from "./render.ts";
 import type { SnapshotRecord } from "./types.ts";
 
 /** Run `task` over `items`, at most `n` at a time, taking items in order. */
-export async function eachLimited<T>(items: T[], n: number, task: (item: T, index: number) => Promise<void>): Promise<void> {
+export async function eachLimited<T>(
+  items: T[],
+  n: number,
+  task: (item: T, index: number) => Promise<void>,
+): Promise<void> {
   let next = 0;
   const worker = async (): Promise<void> => {
     while (next < items.length) {
@@ -26,7 +30,11 @@ export async function eachLimited<T>(items: T[], n: number, task: (item: T, inde
 export const recordFile = (dir: string, rank: number, domain: string): string =>
   join(dir, `${String(rank).padStart(5, "0")}-${domain}.json.gz`);
 
-const exists = (file: string): Promise<boolean> => access(file).then(() => true, () => false);
+const exists = (file: string): Promise<boolean> =>
+  access(file).then(
+    () => true,
+    () => false,
+  );
 
 if (import.meta.main) {
   const { values } = parseArgs({
@@ -71,7 +79,8 @@ if (import.meta.main) {
       });
       // A real browser gets past walls and error pages that turn the raw fetch away;
       // skipped and no-site domains have nothing to render.
-      const rendered = outcome === "skipped" || outcome === "no-site" ? null : await render(fetched.finalUrl ?? `https://${domain}/`);
+      const rendered =
+        outcome === "skipped" || outcome === "no-site" ? null : await render(fetched.finalUrl ?? `https://${domain}/`);
       const record: SnapshotRecord = {
         rank,
         domain,

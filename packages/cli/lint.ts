@@ -29,9 +29,7 @@ const isHtml = (path: string): boolean => HTML.has(extname(path).toLowerCase());
  * on `node_modules`, and a dot-directory is somebody's tooling, not their site.
  */
 const isIgnored = (relative: string): boolean =>
-  relative
-    .split(/[\\/]/)
-    .some((segment) => segment === "node_modules" || (segment.startsWith(".") && segment !== "."));
+  relative.split(/[\\/]/).some((segment) => segment === "node_modules" || (segment.startsWith(".") && segment !== "."));
 
 /**
  * Expand arguments into HTML files.
@@ -79,7 +77,8 @@ export async function collectFiles(paths: string[]): Promise<string[]> {
           if (isIgnored(entry.name)) continue;
           const full = join(directory, entry.name);
           if (entry.isDirectory()) directories.push(full);
-          else if (isHtml(entry.name) && (entry.isFile() || (entry.isSymbolicLink() && (await stat(full)).isFile()))) add(full);
+          else if (isHtml(entry.name) && (entry.isFile() || (entry.isSymbolicLink() && (await stat(full)).isFile())))
+            add(full);
         }
       }
       continue;
@@ -91,11 +90,7 @@ export async function collectFiles(paths: string[]): Promise<string[]> {
   return [...files.values()].sort((a, b) => a.split(sep).join("/").localeCompare(b.split(sep).join("/")));
 }
 
-async function lintFile(
-  file: string,
-  compiled: CompiledRules,
-  options: LintOptions,
-): Promise<FileResult> {
+async function lintFile(file: string, compiled: CompiledRules, options: LintOptions): Promise<FileResult> {
   const original = await readFile(file, "utf8");
   const linted = lintSource(original, file, compiled, options);
   // Only touch the file if something changed, so `--fix` on a clean tree
@@ -136,11 +131,11 @@ export async function lintFilesParallel(
   const workerUrl = new URL(import.meta.url.endsWith(".ts") ? "./worker.ts" : "./worker.js", import.meta.url);
   const parts = await runWorkerJobs(
     workerUrl,
-    slices.map(files => ({ files, settings, options })),
+    slices.map((files) => ({ files, settings, options })),
   );
   const byFile = new Map(parts.flat().map((r) => [r.file, r]));
   const rules = applySettings(await loadRules(), settings);
-  const visitBody = options.headOnly === false || rules.some(rule => rule.meta.kind === "element" && rule.meta.scope !== "head");
+  const visitBody =
+    options.headOnly === false || rules.some((rule) => rule.meta.kind === "element" && rule.meta.scope !== "head");
   return { results: files.map((f) => byFile.get(f)!), visitBody };
 }
-

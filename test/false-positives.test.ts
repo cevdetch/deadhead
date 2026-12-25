@@ -40,7 +40,8 @@ test("referrer-value: origin-when-crossorigin is in HTML's legacy table", () => 
 });
 
 test("apple-mobile-web-app-status-bar-style: black and black-translucent are live", () => {
-  const bar = (attrs: string) => count("meta/apple-mobile-web-app-status-bar-style", `<meta name="apple-mobile-web-app-status-bar-style" ${attrs}>`);
+  const bar = (attrs: string) =>
+    count("meta/apple-mobile-web-app-status-bar-style", `<meta name="apple-mobile-web-app-status-bar-style" ${attrs}>`);
   assert.equal(bar('content="black"'), 0);
   assert.equal(bar('content=" Black-Translucent"'), 0);
   assert.equal(bar('content="default"'), 1);
@@ -61,11 +62,24 @@ test("base-position: a <base> without href resolves no URL, so its place does no
 });
 
 test("main-multiple: a main under a hidden ancestor or a closed dialog is not a landmark", () => {
-  const two = (wrap: (main: string) => string) => count("document/main-multiple", "", `<main>a</main>${wrap("<main>b</main>")}`);
-  assert.equal(two((m) => `<div hidden id="S:1">${m}</div>`), 0);
-  assert.equal(two((m) => `<dialog><form>${m}</form></dialog>`), 0);
-  assert.equal(two((m) => `<dialog open>${m}</dialog>`), 2);
-  assert.equal(two((m) => m), 2);
+  const two = (wrap: (main: string) => string) =>
+    count("document/main-multiple", "", `<main>a</main>${wrap("<main>b</main>")}`);
+  assert.equal(
+    two((m) => `<div hidden id="S:1">${m}</div>`),
+    0,
+  );
+  assert.equal(
+    two((m) => `<dialog><form>${m}</form></dialog>`),
+    0,
+  );
+  assert.equal(
+    two((m) => `<dialog open>${m}</dialog>`),
+    2,
+  );
+  assert.equal(
+    two((m) => m),
+    2,
+  );
 });
 
 test("json-ld-syntax: an empty block is a placeholder with nothing to lose", () => {
@@ -75,13 +89,14 @@ test("json-ld-syntax: an empty block is a placeholder with nothing to lose", () 
   assert.equal(ld("{bad"), 1);
 });
 
-test("preload-as-missing: rel=\"preload stylesheet\" loads the stylesheet anyway", () => {
+test('preload-as-missing: rel="preload stylesheet" loads the stylesheet anyway', () => {
   assert.equal(count("link/preload-as-missing", '<link rel="preload stylesheet" href="a.css">'), 0);
   assert.equal(count("link/preload-as-missing", '<link rel="preload" href="a.css">'), 1);
 });
 
 test("preload-font-crossorigin-missing: as=font on a stylesheet URL is not a font fetch", () => {
-  const font = (href: string) => count("link/preload-font-crossorigin-missing", `<link rel="preload" as="font" href="${href}">`);
+  const font = (href: string) =>
+    count("link/preload-font-crossorigin-missing", `<link rel="preload" as="font" href="${href}">`);
   assert.equal(font("/fonts.css"), 0);
   assert.equal(font("/fonts.CSS?v=2"), 0);
   assert.equal(font("https://fonts.googleapis.com/css2?family=Inter"), 0);
@@ -94,7 +109,8 @@ test("og-name-attribute: a tag that also carries property is read through proper
 });
 
 test("http-equiv-unregistered-pragmas: onion-location and x-pjax-version have readers", () => {
-  const equiv = (value: string) => count("meta/http-equiv-unregistered-pragmas", `<meta http-equiv="${value}" content="x">`);
+  const equiv = (value: string) =>
+    count("meta/http-equiv-unregistered-pragmas", `<meta http-equiv="${value}" content="x">`);
   assert.equal(equiv("onion-location"), 0);
   assert.equal(equiv("X-PJAX-Version"), 0);
   assert.equal(equiv("bogus-pragma"), 1);
@@ -122,6 +138,9 @@ test("hreflang-relative: a URL with a scheme is absolute", () => {
 });
 
 test("metadata-position: a canonical inside a <template> is inert, not out of place", () => {
-  assert.equal(count("head/metadata-position", '<template><link rel="canonical" href="https://example.com/"></template>'), 0);
+  assert.equal(
+    count("head/metadata-position", '<template><link rel="canonical" href="https://example.com/"></template>'),
+    0,
+  );
   assert.equal(count("head/metadata-position", "", '<link rel="canonical" href="https://example.com/">'), 1);
 });

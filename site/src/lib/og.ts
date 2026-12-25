@@ -80,8 +80,7 @@ const ENTITIES: Record<string, string> = {
   gt: ">",
 };
 
-const decodeEntities = (s: string): string =>
-  s.replace(/&(amp|lt|gt);/g, (m: string, e: string) => ENTITIES[e] ?? m);
+const decodeEntities = (s: string): string => s.replace(/&(amp|lt|gt);/g, (m: string, e: string) => ENTITIES[e] ?? m);
 
 // satori-html escapes `&<>` in interpolations and satori never decodes, so
 // walk the vnode tree and restore the characters. Generic passthrough keeps
@@ -125,23 +124,27 @@ export async function generateOG(input: OgInput): Promise<Buffer> {
   // and satori renders vnode text verbatim without decoding. A manual escape
   // pass here would double-escape (`"` rendering as `&quot;` on the card),
   // so the decode below reverses exactly satori-html's three entities.
-  const tree = html`<div style="display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;padding:80px;background:${PAPER};font-family:Inter,sans-serif;">
-      <div style="display:flex;flex-direction:column;">
-        <div style="display:flex;align-items:center;">
-          <img src="${iconDataUrl}" style="width:44px;height:44px;margin-right:18px;" />
-          <div style="font-family:'JetBrains Mono',monospace;font-size:28px;color:${ACCENT};">deadhead</div>
-        </div>
-        <div style="display:flex;height:2px;background:${RULE};margin-top:20px;"></div>
+  const tree = html`<div
+    style="display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;padding:80px;background:${PAPER};font-family:Inter,sans-serif;"
+  >
+    <div style="display:flex;flex-direction:column;">
+      <div style="display:flex;align-items:center;">
+        <img src="${iconDataUrl}" style="width:44px;height:44px;margin-right:18px;" />
+        <div style="font-family:'JetBrains Mono',monospace;font-size:28px;color:${ACCENT};">deadhead</div>
       </div>
-      <div style="display:flex;flex-direction:column;gap:28px;overflow:hidden;">
-        <div style="font-family:'JetBrains Mono',monospace;font-size:30px;color:${MUTED};">${input.eyebrow}</div>
-        <div style="font-size:68px;line-height:1.12;font-weight:700;color:${INK};max-height:320px;overflow:hidden;">${input.title}</div>
+      <div style="display:flex;height:2px;background:${RULE};margin-top:20px;"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:28px;overflow:hidden;">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:30px;color:${MUTED};">${input.eyebrow}</div>
+      <div style="font-size:68px;line-height:1.12;font-weight:700;color:${INK};max-height:320px;overflow:hidden;">
+        ${input.title}
       </div>
-      <div style="display:flex;flex-direction:row;justify-content:space-between;align-items:center;">
-        <div style="${badgeStyle}">${badgeLabel}</div>
-        <div style="font-family:'JetBrains Mono',monospace;font-size:26px;color:${MUTED};">deadhead.cevdet.ch</div>
-      </div>
-    </div>`;
+    </div>
+    <div style="display:flex;flex-direction:row;justify-content:space-between;align-items:center;">
+      <div style="${badgeStyle}">${badgeLabel}</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:26px;color:${MUTED};">deadhead.cevdet.ch</div>
+    </div>
+  </div>`;
   const svg = await satori(decodeVNodeText(tree), {
     width: OG_WIDTH,
     height: OG_HEIGHT,

@@ -21,7 +21,13 @@ export type Results = {
   rules: Record<string, RuleStat>;
   platforms?: Record<
     string,
-    { sites: number; perPage: { rules: number; findings: number }; severity: Record<string, number>; savedBrotli: number; top: { rule: string; rate: number; lift: number }[] }
+    {
+      sites: number;
+      perPage: { rules: number; findings: number };
+      severity: Record<string, number>;
+      savedBrotli: number;
+      top: { rule: string; rate: number; lift: number }[];
+    }
   >;
 };
 
@@ -30,7 +36,8 @@ const BANDS = ["top1k", "rest", "rendered", "injected"] as const;
 const percent = (x: number): string => `${(x * 100).toFixed(1)}%`;
 const integer = (x: number): string => x.toLocaleString("en-US");
 const bytes = (x: number): string => (x < 1000 ? `${integer(x)} B` : `${(x / 1000).toFixed(1)} kB`);
-const escape = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const escape = (text: string): string =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const ruleLink = (id: string): string => `<a href="/rules/${escape(id)}"><code>${escape(id)}</code></a>`;
 
 function ruleStat(results: Results, id: string): RuleStat {
@@ -79,7 +86,9 @@ function rulesTable(results: Results, n: number): string {
 }
 
 function platformsTable(results: Results): string {
-  const platforms = Object.entries(results.platforms ?? {}).sort(([a, x], [b, y]) => y.sites - x.sites || a.localeCompare(b));
+  const platforms = Object.entries(results.platforms ?? {}).sort(
+    ([a, x], [b, y]) => y.sites - x.sites || a.localeCompare(b),
+  );
   if (platforms.length === 0) throw new Error("figures: the results file has no platforms");
   const head = ["Platform", "Sites", "Rules per page", "Harmful", "Most over-represented rule"];
   // The multiplier: the rule's rate on the platform over its rate everywhere.
@@ -105,8 +114,12 @@ function rulesChart(results: Results, n: number, rendered: boolean): string {
   const max = Math.max(...rules.map(([, s]) => Math.max(s.raw.ci[1], rendered ? s.rendered.rate : 0)));
   const width = (rate: number): string => `${((rate / max) * 100).toFixed(1)}%`;
   const rows = rules.map(([rule, s]) => {
-    const vars = rendered ? `--v:${width(s.raw.rate)};--r:${width(s.rendered.rate)}` : `--v:${width(s.raw.rate)};--lo:${width(s.raw.ci[0])};--hi:${width(s.raw.ci[1])}`;
-    const bars = rendered ? `<span class="bar" aria-hidden="true"><i></i><u></u></span>` : `<span class="bar" aria-hidden="true"><i></i><b></b></span>`;
+    const vars = rendered
+      ? `--v:${width(s.raw.rate)};--r:${width(s.rendered.rate)}`
+      : `--v:${width(s.raw.rate)};--lo:${width(s.raw.ci[0])};--hi:${width(s.raw.ci[1])}`;
+    const bars = rendered
+      ? `<span class="bar" aria-hidden="true"><i></i><u></u></span>`
+      : `<span class="bar" aria-hidden="true"><i></i><b></b></span>`;
     const value = rendered ? `${percent(s.raw.rate)}<br>${percent(s.rendered.rate)}` : percent(s.raw.rate);
     return `<li style="${vars}">${ruleLink(rule)}${bars}<span class="v">${value}</span></li>`;
   });
@@ -128,7 +141,8 @@ export function figure(results: Results, token: string): string {
       if (band === "top1k") return percent(s.raw.top1k.rate);
       if (band === "rest") return s.raw.rest === null ? "n/a" : percent(s.raw.rest.rate);
       if (band === "rendered") return percent(s.rendered.rate);
-      if (s.rendered.injected === undefined) throw new Error(`figures: the results file has no injected share for ${id}`);
+      if (s.rendered.injected === undefined)
+        throw new Error(`figures: the results file has no injected share for ${id}`);
       return percent(s.rendered.injected.share);
     }
     case "sites":
@@ -174,7 +188,9 @@ export function replaceFigures(html: string, results: Results): string {
     .map((part, i) => {
       if (i % 2 === 1) return part;
       return part
-        .replace(/<p>\s*\{\{([^{}<]+)\}\}\s*<\/p>/g, (whole, token: string) => (isBlock(token) ? figure(results, token) : whole))
+        .replace(/<p>\s*\{\{([^{}<]+)\}\}\s*<\/p>/g, (whole, token: string) =>
+          isBlock(token) ? figure(results, token) : whole,
+        )
         .replace(/\{\{([^{}<]+)\}\}/g, (_, token: string) => {
           if (isBlock(token)) throw new Error(`figures: {{${token}}} must stand alone in its paragraph`);
           return escape(figure(results, token));

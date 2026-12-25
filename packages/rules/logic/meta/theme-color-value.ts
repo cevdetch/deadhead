@@ -10,7 +10,15 @@ import { asciiLowercase, stripAsciiWhitespace } from "../../lib/text.ts";
  * word that is 3, 4, 6 or 8 of them is a hex color missing its `#`.
  * https://drafts.csswg.org/css-color-4/#named-colors
  */
-const NOT_COLORS: ReadonlySet<string> = new Set(["inherit", "initial", "unset", "revert", "revert-layer", "default", "none"]);
+const NOT_COLORS: ReadonlySet<string> = new Set([
+  "inherit",
+  "initial",
+  "unset",
+  "revert",
+  "revert-layer",
+  "default",
+  "none",
+]);
 
 /** A CSS identifier without escapes, after ASCII lowercasing. */
 const IDENT = /^-?[a-z_][a-z0-9_-]*$/;
@@ -45,7 +53,8 @@ function wellFormedArguments(rest: string): boolean {
   let depth = 1;
   for (let index = 0; index < rest.length; index++) {
     if (rest[index] === "(") depth++;
-    else if (rest[index] === ")" && --depth === 0) return index === rest.length - 1 && rest.slice(0, index).trim() !== "";
+    else if (rest[index] === ")" && --depth === 0)
+      return index === rest.length - 1 && rest.slice(0, index).trim() !== "";
   }
   return rest.trim() !== "";
 }

@@ -17,29 +17,34 @@ export async function runWorkerJobs(
 ): Promise<FileResult[][]> {
   const workers = new Set<Worker>();
   try {
-    return await Promise.all(jobs.map(job => new Promise<FileResult[]>((resolve, reject) => {
-      const worker = createWorker(workerUrl);
-      workers.add(worker);
-      let settled = false;
-      const settle = (action: () => void): void => {
-        if (settled) return;
-        settled = true;
-        action();
-      };
-      worker.once("message", (results: FileResult[]) => settle(() => resolve(results)));
-      worker.once("error", error => settle(() => reject(error)));
-      worker.once("exit", code => settle(() => reject(
-        new Error(`lint worker exited with code ${code} before sending its report`),
-      )));
-      try {
-        worker.postMessage(job);
-      } catch (error) {
-        settle(() => reject(error));
-      }
-    })));
+    return await Promise.all(
+      jobs.map(
+        (job) =>
+          new Promise<FileResult[]>((resolve, reject) => {
+            const worker = createWorker(workerUrl);
+            workers.add(worker);
+            let settled = false;
+            const settle = (action: () => void): void => {
+              if (settled) return;
+              settled = true;
+              action();
+            };
+            worker.once("message", (results: FileResult[]) => settle(() => resolve(results)));
+            worker.once("error", (error) => settle(() => reject(error)));
+            worker.once("exit", (code) =>
+              settle(() => reject(new Error(`lint worker exited with code ${code} before sending its report`))),
+            );
+            try {
+              worker.postMessage(job);
+            } catch (error) {
+              settle(() => reject(error));
+            }
+          }),
+      ),
+    );
   } finally {
     // Cleanup every sibling, even when one termination fails. Keep the cause
     // of the lint failure rather than replacing it with a cleanup error.
-    await Promise.allSettled([...workers].map(async worker => worker.terminate()));
+    await Promise.allSettled([...workers].map(async (worker) => worker.terminate()));
   }
 }

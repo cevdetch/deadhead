@@ -17,9 +17,7 @@ import { loadRules } from "../../packages/rules/load.ts";
 
 const rules = await loadRules();
 const selectors = rules.flatMap((rule) =>
-  rule.meta.selector === null
-    ? []
-    : [{ ruleId: rule.meta.ruleId, selector: rule.meta.selector }],
+  rule.meta.selector === null ? [] : [{ ruleId: rule.meta.ruleId, selector: rule.meta.selector }],
 );
 
 test("the suite actually has selectors to gate", () => {
@@ -29,9 +27,7 @@ test("the suite actually has selectors to gate", () => {
 for (const meta of selectors) {
   const selector = meta.selector;
   test(`QSA accepts ${meta.ruleId}: ${selector}`, () => {
-    const { document } = parseHTML(
-      '<!doctype html><html lang="en"><head><title>t</title></head><body></body></html>',
-    );
+    const { document } = parseHTML('<!doctype html><html lang="en"><head><title>t</title></head><body></body></html>');
     assert.doesNotThrow(
       () => document.querySelectorAll(selector),
       `${meta.ruleId}: native QSA threw on ${JSON.stringify(selector)}`,

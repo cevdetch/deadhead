@@ -99,7 +99,11 @@ test("a fragment reports what it holds and no head content it lacks", () => {
   assert.deepEqual(Object.keys(EXPECTED).sort(), names, "every fragment needs an expected list");
   for (const [name, source] of sources) {
     for (const [adapter, parse] of Object.entries(ADAPTERS)) {
-      assert.deepEqual(run(rules, parse(source)).map((f) => f.ruleId), EXPECTED[name], `${adapter}: ${name}`);
+      assert.deepEqual(
+        run(rules, parse(source)).map((f) => f.ruleId),
+        EXPECTED[name],
+        `${adapter}: ${name}`,
+      );
     }
   }
 });

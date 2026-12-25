@@ -32,7 +32,10 @@ export function itemKey(element: string, removed: string, op: FixOp | undefined,
   if (op === "remove-token" || op === "remove-tokens") {
     if (removed.trimStart().startsWith("<")) return `${tag}[rel=${attrValue(element, "rel") ?? ""}]`;
     const kept = new Set(replacement.toLowerCase().split(/\s+/));
-    const dropped = removed.toLowerCase().split(/\s+/).filter((token) => token !== "" && !kept.has(token));
+    const dropped = removed
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((token) => token !== "" && !kept.has(token));
     return `${tag}[rel~=${dropped.join(" ")}]`;
   }
   if (op === "remove-attribute") return `${tag}[${/^\s*([^\s=>]+)/.exec(removed)?.[1]?.toLowerCase() ?? "?"}]`;
@@ -48,7 +51,11 @@ export function itemKey(element: string, removed: string, op: FixOp | undefined,
 }
 
 /** Raw bytes each finding's own fix removes, summed per rule and per item. */
-export function fixBytes(source: string, findings: Finding[], ops: ReadonlyMap<string, FixOp>): { rules: Counts; items: Counts } {
+export function fixBytes(
+  source: string,
+  findings: Finding[],
+  ops: ReadonlyMap<string, FixOp>,
+): { rules: Counts; items: Counts } {
   const rules: Counts = {};
   const items: Counts = {};
   for (const finding of findings) {
@@ -68,7 +75,8 @@ export function fixBytes(source: string, findings: Finding[], ops: ReadonlyMap<s
 
 /** gzip at level 6 and brotli at quality 5: common defaults for HTML compressed per request. */
 const gzip = (text: string): number => gzipSync(text, { level: 6 }).byteLength;
-const brotli = (text: string): number => brotliCompressSync(text, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).byteLength;
+const brotli = (text: string): number =>
+  brotliCompressSync(text, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).byteLength;
 
 /** Page size raw, gzip and brotli, and what the full fix saves in each. */
 export function pageBytes(before: string, after: string): PageBytes {

@@ -13,7 +13,9 @@ export async function loadRules(): Promise<DocumentedRule[]> {
     return (await import("./registry.gen.ts")).RULES;
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ERR_MODULE_NOT_FOUND") {
-      throw new RulesNotBuiltError("packages/rules/registry.gen.ts does not exist. It is generated from content/rules — run `bun run build`.");
+      throw new RulesNotBuiltError(
+        "packages/rules/registry.gen.ts does not exist. It is generated from content/rules — run `bun run build`.",
+      );
     }
     throw err;
   }

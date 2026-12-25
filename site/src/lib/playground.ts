@@ -52,7 +52,13 @@ const view = (finding: Finding): ViewFinding => ({
  * each finding carries its edit; `lintSource` runs the full fix loop.
  */
 export function lintHtml(html: string, compiled: CompiledRules): LintView {
-  const { output, fixed, initialFindings, findings: remaining, page } = lintSource(html, "input.html", compiled, { fix: true });
+  const {
+    output,
+    fixed,
+    initialFindings,
+    findings: remaining,
+    page,
+  } = lintSource(html, "input.html", compiled, { fix: true });
   const findings = initialFindings.map(view);
   const counts: Record<Severity, number> = { harmful: 0, deprecated: 0, unnecessary: 0 };
   for (const finding of findings) counts[finding.severity]++;

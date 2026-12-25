@@ -85,8 +85,7 @@ export default defineConfig({
     },
     sitemap({
       serialize(item) {
-        const path =
-          new URL(item.url).pathname.replace(/\/$/, "") || "/";
+        const path = new URL(item.url).pathname.replace(/\/$/, "") || "/";
         const lastmod = lastmodByPath.get(path);
         if (lastmod) item.lastmod = lastmod;
         return item;

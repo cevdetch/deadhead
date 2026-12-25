@@ -157,14 +157,21 @@ test("source-backed adapters agree on positions too, not just findings", () => {
 test("two rules on one element agree in every adapter, whatever order each collects them in", () => {
   // head/base-position (a document rule) and head/base-multiple both report
   // the second <base>; the DOM adapter, with no offsets, ties every finding.
-  const source = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>t</title><base href="/a/"><base href="/b/"></head><body></body></html>';
+  const source =
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>t</title><base href="/a/"><base href="/b/"></head><body></body></html>';
   const findings = Object.fromEntries(ADAPTERS.map((a) => [a.name, run(rules, a.parse(source))]));
   const parse5 = findings["parse5"] ?? [];
   assert.ok(parse5.filter((f) => f.ruleId === "head/base-position" || f.ruleId === "head/base-multiple").length >= 3);
   for (const adapter of ADAPTERS) {
     const own = findings[adapter.name] ?? [];
-    if (adapter.hasSource) assert.deepEqual(tiesByRule(own).map(comparable), tiesByRule(parse5).map(comparable), adapter.name);
-    else assert.deepEqual(asMultiset(own.map(comparable)), asMultiset(parse5.filter((f) => !SOURCE_DEPENDENT.has(f.ruleId)).map(comparable)), adapter.name);
+    if (adapter.hasSource)
+      assert.deepEqual(tiesByRule(own).map(comparable), tiesByRule(parse5).map(comparable), adapter.name);
+    else
+      assert.deepEqual(
+        asMultiset(own.map(comparable)),
+        asMultiset(parse5.filter((f) => !SOURCE_DEPENDENT.has(f.ruleId)).map(comparable)),
+        adapter.name,
+      );
   }
 });
 
@@ -180,19 +187,13 @@ test("the source-dependent list is honest in both directions", () => {
   // Anything that diverges must be declared. An undeclared divergence is the
   // drift this suite exists to catch.
   for (const ruleId of divergent) {
-    assert.ok(
-      SOURCE_DEPENDENT.has(ruleId),
-      `${ruleId} differs between adapters but is not declared source-dependent`,
-    );
+    assert.ok(SOURCE_DEPENDENT.has(ruleId), `${ruleId} differs between adapters but is not declared source-dependent`);
   }
 
   // And a declaration that no longer describes reality is equally wrong:
   // whoever made the rule work in a DOM should delete the entry.
   for (const ruleId of SOURCE_DEPENDENT) {
-    assert.ok(
-      divergent.has(ruleId),
-      `${ruleId} is declared source-dependent but no longer diverges; remove it`,
-    );
+    assert.ok(divergent.has(ruleId), `${ruleId} is declared source-dependent but no longer diverges; remove it`);
   }
 });
 
@@ -408,14 +409,21 @@ test("every adapter decodes character references in attribute values and text th
   assert.equal(parse5.filter((f) => f.ruleId === "link/shortcut-icon").length, 1);
   for (const adapter of ADAPTERS) {
     const own = findings[adapter.name] ?? [];
-    if (adapter.hasSource) assert.deepEqual(tiesByRule(own).map(comparable), tiesByRule(parse5).map(comparable), adapter.name);
-    else assert.deepEqual(asMultiset(own.map(comparable)), asMultiset(parse5.filter((f) => !SOURCE_DEPENDENT.has(f.ruleId)).map(comparable)), adapter.name);
+    if (adapter.hasSource)
+      assert.deepEqual(tiesByRule(own).map(comparable), tiesByRule(parse5).map(comparable), adapter.name);
+    else
+      assert.deepEqual(
+        asMultiset(own.map(comparable)),
+        asMultiset(parse5.filter((f) => !SOURCE_DEPENDENT.has(f.ruleId)).map(comparable)),
+        adapter.name,
+      );
   }
 });
 
 test("source-backed adapters leave raw text undecoded, as HTML does", () => {
   // linkedom is not spec-compliant here, so only the adapters that read the source are compared.
-  const source = "<!doctype html><html><head><title>a &amp; b</title></head><body><textarea>c &amp; d</textarea><xmp>e &amp; f</xmp><iframe>g &amp; h</iframe><noscript>i &amp; j</noscript></body></html>";
+  const source =
+    "<!doctype html><html><head><title>a &amp; b</title></head><body><textarea>c &amp; d</textarea><xmp>e &amp; f</xmp><iframe>g &amp; h</iframe><noscript>i &amp; j</noscript></body></html>";
   const texts = (adapter: (typeof ADAPTERS)[number]) => {
     const { doc } = adapter.parse(source);
     return ["title", "textarea", "xmp", "iframe", "noscript"].map((tag) => doc.querySelector(tag)?.text());

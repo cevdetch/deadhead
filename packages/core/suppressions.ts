@@ -38,7 +38,7 @@ export type Suppressions = {
 export const NO_SUPPRESSIONS: Suppressions = { isSuppressed: () => false, ids: () => [] };
 
 export function parseSuppressions(comments: readonly SourceComment[] | null): Suppressions {
-  if (comments === null || !comments.some(comment => comment.text.includes("deadhead-"))) return NO_SUPPRESSIONS;
+  if (comments === null || !comments.some((comment) => comment.text.includes("deadhead-"))) return NO_SUPPRESSIONS;
   const blocks: Block[] = [];
   const nextLine = new Map<number, { all: boolean; ids: Set<string> }>();
 
@@ -114,9 +114,7 @@ export function parseSuppressions(comments: readonly SourceComment[] | null): Su
       if (line === null) return false;
       const exact = nextLine.get(line);
       if (exact && (exact.all || exact.ids.has(ruleId))) return true;
-      return blocks.some(
-        (b) => line >= b.from && line <= b.to && (b.all || b.ids.has(ruleId)),
-      );
+      return blocks.some((b) => line >= b.from && line <= b.to && (b.all || b.ids.has(ruleId)));
     },
     ids() {
       return [...seen];

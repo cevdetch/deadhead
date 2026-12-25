@@ -21,13 +21,15 @@ const digitCode = (digit: number): number => {
 export function encode85(bytes: Uint8Array): string {
   let out = "";
   for (let i = 0; i < bytes.length; i += 4) {
-    let n = (((bytes[i] ?? 0) << 24) | ((bytes[i + 1] ?? 0) << 16) | ((bytes[i + 2] ?? 0) << 8) | (bytes[i + 3] ?? 0)) >>> 0;
+    let n =
+      (((bytes[i] ?? 0) << 24) | ((bytes[i + 1] ?? 0) << 16) | ((bytes[i + 2] ?? 0) << 8) | (bytes[i + 3] ?? 0)) >>> 0;
     const digits: number[] = [];
     for (let j = 0; j < 5; j++) {
       digits.unshift(n % 85);
       n = Math.floor(n / 85);
     }
-    for (const digit of digits.slice(0, Math.min(4, bytes.length - i) + 1)) out += String.fromCharCode(digitCode(digit));
+    for (const digit of digits.slice(0, Math.min(4, bytes.length - i) + 1))
+      out += String.fromCharCode(digitCode(digit));
   }
   return out;
 }
