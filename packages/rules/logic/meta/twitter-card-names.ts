@@ -55,7 +55,8 @@ const repeatsOpenGraph = (element: ElementPort, property: string): boolean =>
   siblings(element).some((sibling) => metaName(sibling) === property && content(sibling) === content(element));
 
 /** A twitter:url beside an og:url: X reads the shared URL either way. */
-const besideOgUrl = (element: ElementPort): boolean => siblings(element).some((sibling) => metaName(sibling) === "og:url");
+const besideOgUrl = (element: ElementPort): boolean =>
+  siblings(element).some((sibling) => metaName(sibling) === "og:url");
 
 /** True when removing the tag changes no card: the findings that carry the fix. */
 const inert = (element: ElementPort, name: string): boolean => {

@@ -13,14 +13,21 @@ import { loadRules } from "../packages/rules/load.ts";
 import { compileForRun, lintSource } from "../packages/cli/source.ts";
 
 const RULE = "meta/http-equiv-x-ua-compatible";
-const CLEAN = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Page</title></head><body>é</body></html>';
+const CLEAN =
+  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Page</title></head><body>é</body></html>';
 const PAGE = CLEAN.replace("<title>", '\n<meta http-equiv="X-UA-Compatible" content="IE=edge">\n<title>');
 const rules = await loadRules();
 const compiled = compileForRun(rules, {});
 const MARKER = '\n<script type="module" data-deadhead-report';
 type Route = (req: IncomingMessage, res: ServerResponse) => void;
 
-async function start(t: TestContext, options: DeadheadViteOptions = {}, route?: Route, config?: string, nonce?: string) {
+async function start(
+  t: TestContext,
+  options: DeadheadViteOptions = {},
+  route?: Route,
+  config?: string,
+  nonce?: string,
+) {
   const root = await mkdtemp(join(tmpdir(), "dh-vite-"));
   let server: ViteDevServer | undefined;
   t.after(async () => {
@@ -31,15 +38,25 @@ async function start(t: TestContext, options: DeadheadViteOptions = {}, route?: 
   if (config !== undefined) await writeFile(join(root, "deadhead.config.ts"), config);
   const logs: string[] = [];
   const logger = createLogger("info", { allowClearScreen: false });
-  logger.info = logger.warn = logger.error = (message) => { logs.push(message); };
+  logger.info =
+    logger.warn =
+    logger.error =
+      (message) => {
+        logs.push(message);
+      };
   const ssr: Plugin = {
     name: "test-ssr",
     configureServer(server) {
-      if (route) server.middlewares.use((req, res) => { route(req, res); });
+      if (route)
+        server.middlewares.use((req, res) => {
+          route(req, res);
+        });
     },
   };
   server = await createServer({
-    root, configFile: false, customLogger: logger,
+    root,
+    configFile: false,
+    customLogger: logger,
     plugins: [ssr, deadhead(options)], // enforce:pre observes framework routes too.
     ...(nonce === undefined ? {} : { html: { cspNonce: nonce } }),
     server: { host: "127.0.0.1", port: 0, watch: null },
@@ -50,12 +67,17 @@ async function start(t: TestContext, options: DeadheadViteOptions = {}, route?: 
   return { server, root, logs, url: `http://127.0.0.1:${address.port}` };
 }
 
-test("unchanged responses reuse analysis and changed HTML is rechecked", async t => {
-  const rule = (await loadRules()).find(rule => rule.meta.ruleId === "attr/script-async")!;
+test("unchanged responses reuse analysis and changed HTML is rechecked", async (t) => {
+  const rule = (await loadRules()).find((rule) => rule.meta.ruleId === "attr/script-async")!;
   const original = rule.match!;
   let calls = 0;
-  rule.match = (element, context) => { calls++; return original(element, context); };
-  t.after(() => { rule.match = original; });
+  rule.match = (element, context) => {
+    calls++;
+    return original(element, context);
+  };
+  t.after(() => {
+    rule.match = original;
+  });
   let page = PAGE.replace("</body>", '<script async>console.log("x")</script></body>');
   const { url, logs } = await start(t, {}, (_req, res) => {
     res.setHeader("content-type", "text/html");
@@ -72,15 +94,25 @@ test("unchanged responses reuse analysis and changed HTML is rechecked", async t
   assert.equal(logs.length, count, "changed bytes with identical findings still avoid repeated terminal output");
 });
 
-test("large reports evict old cached analysis instead of retaining unlimited text", async t => {
-  const rule = (await loadRules()).find(rule => rule.meta.ruleId === "attr/script-async")!;
+test("large reports evict old cached analysis instead of retaining unlimited text", async (t) => {
+  const rule = (await loadRules()).find((rule) => rule.meta.ruleId === "attr/script-async")!;
   const original = rule.match!;
   let calls = 0;
-  rule.match = (element, context) => { calls++; return original(element, context); };
-  t.after(() => { rule.match = original; });
-  const page = PAGE.replace("</head>", '<meta name="keywords" content="x">'.repeat(50) + "</head>")
-    .replace("</body>", '<script async>console.log("x")</script></body>');
-  const { url } = await start(t, {}, (_req, res) => { res.setHeader("content-type", "text/html"); res.end(page); });
+  rule.match = (element, context) => {
+    calls++;
+    return original(element, context);
+  };
+  t.after(() => {
+    rule.match = original;
+  });
+  const page = PAGE.replace("</head>", '<meta name="keywords" content="x">'.repeat(50) + "</head>").replace(
+    "</body>",
+    '<script async>console.log("x")</script></body>',
+  );
+  const { url } = await start(t, {}, (_req, res) => {
+    res.setHeader("content-type", "text/html");
+    res.end(page);
+  });
   await (await fetch(url + "/first")).text();
   await (await fetch(url + "/first")).text();
   assert.equal(calls, 1);
@@ -90,9 +122,15 @@ test("large reports evict old cached analysis instead of retaining unlimited tex
 });
 
 function browserLogs(html: string): string[] {
-  const script = html.slice(html.indexOf(MARKER)).replace(/^\n<script[^>]*>/, "").replace(/<\/script>$/, "");
+  const script = html
+    .slice(html.indexOf(MARKER))
+    .replace(/^\n<script[^>]*>/, "")
+    .replace(/<\/script>$/, "");
   const logs: string[] = [];
-  const record = (format: string, message: string) => { assert.equal(format, "%s"); logs.push(message); };
+  const record = (format: string, message: string) => {
+    assert.equal(format, "%s");
+    logs.push(message);
+  };
   runInNewContext(script, { console: { groupCollapsed: record, groupEnd() {}, warn: record, info: record } });
   return logs;
 }
@@ -119,7 +157,11 @@ test("Vite dev reports the served HTML with the CLI's positions, advice and link
 test("SSR HTML bypassing transformIndexHtml gets a report; unchanged reloads and query strings do not repeat terminal output", async (t) => {
   let page = PAGE;
   const { url, logs } = await start(t, {}, (_req, res) => {
-    res.writeHead(200, "OK", { "content-type": "text/html; charset=utf-8", "content-length": Buffer.byteLength(page), etag: '"old"' });
+    res.writeHead(200, "OK", {
+      "content-type": "text/html; charset=utf-8",
+      "content-length": Buffer.byteLength(page),
+      etag: '"old"',
+    });
     res.end(page);
   });
   const first = await (await fetch(`${url}/page?q=1`)).text();
@@ -147,8 +189,14 @@ test("streamed HTML flows before end, retains split UTF-8 characters and forward
     res.setHeader("content-type", "text/html; charset=utf-8");
     res.setHeader("content-length", bytes.length);
     res.flushHeaders();
-    res.write(bytes.subarray(0, split), () => { writeCallback = true; });
-    finish = () => { res.end(bytes.subarray(split), () => { endCallback = true; }); };
+    res.write(bytes.subarray(0, split), () => {
+      writeCallback = true;
+    });
+    finish = () => {
+      res.end(bytes.subarray(split), () => {
+        endCallback = true;
+      });
+    };
   });
   const response = await fetch(url);
   const reader = response.body!.getReader();
@@ -190,8 +238,20 @@ test("write and end retain third-argument callbacks with an omitted encoding, wi
     const page = PAGE.replace("</body>", "x".repeat(128 * 1024) + "</body>");
     const { url } = await start(t, { console }, (_req, res) => {
       res.setHeader("content-type", "text/html");
-      accepted = Reflect.apply(res.write, res, [page.slice(0, -10), undefined, () => { writeCallback = true; }]);
-      Reflect.apply(res.end, res, [page.slice(-10), undefined, () => { endCallback = true; }]);
+      accepted = Reflect.apply(res.write, res, [
+        page.slice(0, -10),
+        undefined,
+        () => {
+          writeCallback = true;
+        },
+      ]);
+      Reflect.apply(res.end, res, [
+        page.slice(-10),
+        undefined,
+        () => {
+          endCallback = true;
+        },
+      ]);
     });
     const html = await (await fetch(url)).text();
     assert.equal(accepted, false, "large write keeps Node's backpressure signal");
@@ -204,9 +264,15 @@ test("write and end retain third-argument callbacks with an omitted encoding, wi
 test("plugin options beat root config, merge rule settings, and match URL paths without queries", async (t) => {
   const config = `export default { include: ["dist/**"], ignore: ["pages/vendor/**"], rules: { "${RULE}": "off", "head/title": "off" }, skipTemplates: true };`;
   const page = PAGE.replace("<title>Page</title>", "") + '<template><meta name="keywords" content="x"></template>';
-  const { url, logs } = await start(t, { include: ["pages/**"], rules: { [RULE]: "harmful" } }, (_req, res) => {
-    res.setHeader("content-type", "text/html"); res.end(page);
-  }, config);
+  const { url, logs } = await start(
+    t,
+    { include: ["pages/**"], rules: { [RULE]: "harmful" } },
+    (_req, res) => {
+      res.setHeader("content-type", "text/html");
+      res.end(page);
+    },
+    config,
+  );
   for (const path of ["/other", "/pages/vendor/a"]) {
     assert.equal(await (await fetch(url + path)).text(), page);
   }
@@ -221,7 +287,10 @@ test("plugin options beat root config, merge rule settings, and match URL paths 
 test("invalid plugin and project settings fail at server startup", async (t) => {
   await assert.rejects(start(t, { rules: { "meta/typo": "off" } }), /unknown rule `meta\/typo`/);
   await assert.rejects(start(t, { console: "yes" as unknown as boolean }), /`console` must be a boolean/);
-  await assert.rejects(start(t, {}, undefined, 'export default { skipTemplates: "yes" };'), /`skipTemplates` must be a boolean/);
+  await assert.rejects(
+    start(t, {}, undefined, 'export default { skipTemplates: "yes" };'),
+    /`skipTemplates` must be a boolean/,
+  );
 });
 
 test("non-HTML, compressed, partial, non-UTF-8, no-transform, oversized and HEAD responses pass through", async (t) => {
@@ -230,16 +299,46 @@ test("non-HTML, compressed, partial, non-UTF-8, no-transform, oversized and HEAD
   const { url, logs } = await start(t, {}, (req, res) => {
     res.setHeader("content-type", "text/html");
     switch (req.url) {
-      case "/json": res.setHeader("content-type", "application/json"); res.end(PAGE); break;
-      case "/gzip": res.setHeader("content-encoding", "gzip"); res.end(zipped); break;
-      case "/partial": res.statusCode = 206; res.setHeader("content-range", "bytes 0-9/100"); res.end(PAGE); break;
-      case "/partial-no-header": res.statusCode = 206; res.end(PAGE); break;
-      case "/latin1": res.setHeader("content-type", "text/html; charset=iso-8859-1"); res.end(PAGE); break;
-      case "/unaltered": res.setHeader("cache-control", "no-transform"); res.end(PAGE); break;
-      case "/large": res.setHeader("content-length", Buffer.byteLength(large)); res.end(large); break;
-      case "/large-stream": res.write(PAGE); res.end(large); break;
-      case "/head": res.setHeader("content-length", Buffer.byteLength(PAGE)); res.end(PAGE); break;
-      default: res.writeHead(304, { etag: '"same"' }); res.end();
+      case "/json":
+        res.setHeader("content-type", "application/json");
+        res.end(PAGE);
+        break;
+      case "/gzip":
+        res.setHeader("content-encoding", "gzip");
+        res.end(zipped);
+        break;
+      case "/partial":
+        res.statusCode = 206;
+        res.setHeader("content-range", "bytes 0-9/100");
+        res.end(PAGE);
+        break;
+      case "/partial-no-header":
+        res.statusCode = 206;
+        res.end(PAGE);
+        break;
+      case "/latin1":
+        res.setHeader("content-type", "text/html; charset=iso-8859-1");
+        res.end(PAGE);
+        break;
+      case "/unaltered":
+        res.setHeader("cache-control", "no-transform");
+        res.end(PAGE);
+        break;
+      case "/large":
+        res.setHeader("content-length", Buffer.byteLength(large));
+        res.end(large);
+        break;
+      case "/large-stream":
+        res.write(PAGE);
+        res.end(large);
+        break;
+      case "/head":
+        res.setHeader("content-length", Buffer.byteLength(PAGE));
+        res.end(PAGE);
+        break;
+      default:
+        res.writeHead(304, { etag: '"same"' });
+        res.end();
     }
   });
   for (const path of ["json", "gzip", "partial", "partial-no-header", "latin1", "unaltered"]) {
@@ -254,10 +353,25 @@ test("non-HTML, compressed, partial, non-UTF-8, no-transform, oversized and HEAD
 });
 
 test("raw writeHead headers preserve repeated cookies and Vite's CSP nonce reaches the console script", async (t) => {
-  const { url } = await start(t, {}, (_req, res) => {
-    res.writeHead(200, ["Content-Type", "text/html", "Set-Cookie", "a=1", "Set-Cookie", "b=2", "Content-Length", String(Buffer.byteLength(PAGE))]);
-    res.end(PAGE);
-  }, undefined, 'test"<&');
+  const { url } = await start(
+    t,
+    {},
+    (_req, res) => {
+      res.writeHead(200, [
+        "Content-Type",
+        "text/html",
+        "Set-Cookie",
+        "a=1",
+        "Set-Cookie",
+        "b=2",
+        "Content-Length",
+        String(Buffer.byteLength(PAGE)),
+      ]);
+      res.end(PAGE);
+    },
+    undefined,
+    'test"<&',
+  );
   const response = await fetch(url);
   assert.deepEqual(response.headers.getSetCookie(), ["a=1", "b=2"]);
   assert.match(await response.text(), /nonce="test&quot;&lt;&amp;"/);
@@ -277,9 +391,10 @@ test("strict content-length responses retain bytes and headers while reporting i
 });
 
 test("suppressions warn on unknown rules and accept known rules disabled by config", async (t) => {
-  const source = '<!-- deadhead-disable meta/keywords -->\n<!-- deadhead-disable meta/typo -->\n' + PAGE;
+  const source = "<!-- deadhead-disable meta/keywords -->\n<!-- deadhead-disable meta/typo -->\n" + PAGE;
   const { url, logs } = await start(t, { rules: { "meta/keywords": "off" } }, (_req, res) => {
-    res.setHeader("content-type", "text/html"); res.end(source);
+    res.setHeader("content-type", "text/html");
+    res.end(source);
   });
   const html = await (await fetch(url)).text();
   const report = logs.join("\n") + browserLogs(html).join("\n");
@@ -288,7 +403,10 @@ test("suppressions warn on unknown rules and accept known rules disabled by conf
 });
 
 test("report data cannot terminate the script and console output treats percent codes as text", async (t) => {
-  const { url } = await start(t, {}, (_req, res) => { res.setHeader("content-type", "text/html"); res.end(PAGE); });
+  const { url } = await start(t, {}, (_req, res) => {
+    res.setHeader("content-type", "text/html");
+    res.end(PAGE);
+  });
   const html = await (await fetch(`${url}/%3C%2Fscript%3E%3Cscript%3Ethrow%201%3C%2Fscript%3E%25c`)).text();
   const script = html.slice(html.indexOf(MARKER));
   assert.equal(script.match(/<\/script>/g)?.length, 1);
@@ -298,8 +416,19 @@ test("report data cannot terminate the script and console output treats percent 
 test("vite build does not lint or inject the plugin report", async (t) => {
   const { root, logs } = await start(t);
   const logger = createLogger("silent");
-  logger.warn = logger.info = logger.error = (message) => { logs.push(message); };
-  const output = await build({ root, configFile: false, plugins: [deadhead()], customLogger: logger, build: { write: false } });
+  logger.warn =
+    logger.info =
+    logger.error =
+      (message) => {
+        logs.push(message);
+      };
+  const output = await build({
+    root,
+    configFile: false,
+    plugins: [deadhead()],
+    customLogger: logger,
+    build: { write: false },
+  });
   assert.ok(!Array.isArray(output) && "output" in output);
   const html = output.output.find((item) => item.type === "asset" && item.fileName === "index.html");
   assert.ok(html && html.type === "asset");
@@ -313,7 +442,12 @@ test("a separate Node HTTP host reports HTML that passes through Vite middleware
     const root = await mkdtemp(join(tmpdir(), "dh-vite-host-"));
     const logs: string[] = [];
     const logger = createLogger("info", { allowClearScreen: false });
-    logger.info = logger.warn = logger.error = (message) => { logs.push(message); };
+    logger.info =
+      logger.warn =
+      logger.error =
+        (message) => {
+          logs.push(message);
+        };
     let vite: ViteDevServer | undefined;
     const host = createHttpServer((req, res) => {
       assert.ok(vite);
@@ -331,17 +465,21 @@ test("a separate Node HTTP host reports HTML that passes through Vite middleware
     });
     t.after(async () => {
       try {
-        if (host.listening) await new Promise<void>((resolve, reject) => {
-          host.close((error) => error ? reject(error) : resolve());
-        });
+        if (host.listening)
+          await new Promise<void>((resolve, reject) => {
+            host.close((error) => (error ? reject(error) : resolve()));
+          });
       } finally {
         await vite?.close();
         await rm(root, { recursive: true, force: true });
       }
     });
     vite = await createServer({
-      root, configFile: false, customLogger: logger,
-      plugins: [deadhead({ console })], appType: "custom",
+      root,
+      configFile: false,
+      customLogger: logger,
+      plugins: [deadhead({ console })],
+      appType: "custom",
       server: { middlewareMode: true, watch: null },
     });
     await new Promise<void>((resolve, reject) => {

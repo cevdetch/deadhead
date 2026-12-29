@@ -27,7 +27,10 @@ import { asciiLowercase } from "../../lib/text.ts";
  * https://html.spec.whatwg.org/multipage/webappapis.html#fetch-a-single-module-script
  */
 const loadsStylesheet = (element: ElementPort): boolean =>
-  element.hasAttr("href") && asciiLowercase(element.attr("rel") ?? "").split(/[\t\n\f\r ]+/).includes("stylesheet");
+  element.hasAttr("href") &&
+  asciiLowercase(element.attr("rel") ?? "")
+    .split(/[\t\n\f\r ]+/)
+    .includes("stylesheet");
 
 export const fixable: FixableFn = (element) => {
   if (element.tag === "link") return !loadsStylesheet(element);

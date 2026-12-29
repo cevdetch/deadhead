@@ -102,10 +102,7 @@ async function findRuleFiles(dir: string = RULES_DIR): Promise<string[]> {
  * stopped it — never both, because a half-validated rule in `rules.json` is
  * worse than no rule.
  */
-export function parseRuleFile(
-  file: string,
-  source: string,
-): { rule: LoadedRule | null; diagnostics: Diagnostic[] } {
+export function parseRuleFile(file: string, source: string): { rule: LoadedRule | null; diagnostics: Diagnostic[] } {
   const path = rel(file);
   const at = (offset: number, message: string): Diagnostic => ({
     file: path,
@@ -186,9 +183,7 @@ export async function loadRules(): Promise<{ rules: LoadedRule[]; diagnostics: D
   }
 
   rules.sort((a, b) => (a.meta.ruleId < b.meta.ruleId ? -1 : 1));
-  diagnostics.sort(
-    (a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.col - b.col,
-  );
+  diagnostics.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.col - b.col);
   return { rules, diagnostics };
 }
 
@@ -252,10 +247,13 @@ function checkLogicExports(rule: LoadedRule, module: string, text: string): Diag
   const { kind, fix } = rule.meta;
 
   if (kind === "document") {
-    if (!exports.has("check")) diagnostics.push(at("check", "a `kind: \"document\"` rule's module must export check()"));
+    if (!exports.has("check")) diagnostics.push(at("check", 'a `kind: "document"` rule\'s module must export check()'));
     if (exports.has("fixable")) {
       diagnostics.push(
-        at("fixable", "`fixable` is for element rules: a document rule decides its findings, and their fixes, in check()"),
+        at(
+          "fixable",
+          "`fixable` is for element rules: a document rule decides its findings, and their fixes, in check()",
+        ),
       );
     }
     return diagnostics;
@@ -292,10 +290,7 @@ function checkLogicExports(rule: LoadedRule, module: string, text: string): Diag
  * with no documentation, which the project defines as not a rule. A module that
  * exists must export what its rule's kind and fix op need.
  */
-export async function checkLogicModules(
-  rules: LoadedRule[],
-  logicDir: string = LOGIC_DIR,
-): Promise<Diagnostic[]> {
+export async function checkLogicModules(rules: LoadedRule[], logicDir: string = LOGIC_DIR): Promise<Diagnostic[]> {
   const diagnostics: Diagnostic[] = [];
 
   let modules: string[];
@@ -380,7 +375,8 @@ export async function checkLibModules(libDir: string = LIB_DIR, logicDir: string
         });
       }
     }
-    const exported = /export\s+(?:async\s+function\*?|function\*?|const|let|class|type|interface)\s+([A-Za-z_$][\w$]*)/g;
+    const exported =
+      /export\s+(?:async\s+function\*?|function\*?|const|let|class|type|interface)\s+([A-Za-z_$][\w$]*)/g;
     for (const m of text.matchAll(exported)) {
       const name = m[1]!;
       // `import { x }`, `import type { X }` and `import { type X }` all count.

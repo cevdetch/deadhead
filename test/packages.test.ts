@@ -44,7 +44,13 @@ test("the built packages are plain ESM with generated types and a runnable bin",
   const build = spawnSync(process.execPath, ["scripts/build-packages.ts"], { encoding: "utf8" });
   assert.equal(build.status, 0, build.stderr);
   const read = (file: string) => readFile(new URL(`../packages/${file}`, import.meta.url), "utf8");
-  for (const file of ["cli/dist/deadhead.js", "cli/dist/index.js", "cli/dist/worker.js", "cli/dist/vite.js", "eslint-plugin/dist/index.js"]) {
+  for (const file of [
+    "cli/dist/deadhead.js",
+    "cli/dist/index.js",
+    "cli/dist/worker.js",
+    "cli/dist/vite.js",
+    "eslint-plugin/dist/index.js",
+  ]) {
     assert.doesNotMatch(await read(file), /from\s*["'][^"']+\.ts["']/, `${file} imports .ts`);
   }
   assert.match(await read("cli/dist/deadhead.js"), /^#!\/usr\/bin\/env node\n/);

@@ -55,7 +55,10 @@ function locations(xml: string, root: "sitemapindex" | "urlset", file: string): 
   if (namespaces.get("xmlns") !== "http://www.sitemaps.org/schemas/sitemap/0.9") throw invalid();
   const tag = root === "sitemapindex" ? "sitemap" : "url";
   const metadata = root === "sitemapindex" ? "lastmod" : "lastmod|changefreq|priority";
-  const record = new RegExp(`\\s*<${tag}>\\s*<loc>(${text})</loc>((?:\\s*<(${metadata})>${text}</\\3>)*)\\s*</${tag}>`, "y");
+  const record = new RegExp(
+    `\\s*<${tag}>\\s*<loc>(${text})</loc>((?:\\s*<(${metadata})>${text}</\\3>)*)\\s*</${tag}>`,
+    "y",
+  );
   const contents = document[2] ?? "";
   const urls: string[] = [];
   let offset = 0;
@@ -74,18 +77,25 @@ function locations(xml: string, root: "sitemapindex" | "urlset", file: string): 
 
 function productionUrl(value: string): URL {
   let url: URL;
-  try { url = new URL(value); } catch { throw new Error(`Invalid absolute URL: ${value}`); }
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error(`Invalid absolute URL: ${value}`);
+  }
   if (url.origin !== SITE_URL || url.username || url.password) throw new Error(`Wrong production origin: ${value}`);
   if (url.search || url.hash || url.href !== value) throw new Error(`Noncanonical URL: ${value}`);
   return url;
 }
 
 try {
-  const robots = (await read("robots.txt")).split(/\r?\n/).map(line => line.replace(/#.*$/, "").trim());
-  if (!robots.some(line => /^user-agent:\s*\*$/i.test(line)) || robots.some(line => /^disallow:\s*\S/i.test(line))) {
+  const robots = (await read("robots.txt")).split(/\r?\n/).map((line) => line.replace(/#.*$/, "").trim());
+  if (
+    !robots.some((line) => /^user-agent:\s*\*$/i.test(line)) ||
+    robots.some((line) => /^disallow:\s*\S/i.test(line))
+  ) {
     problems.push("robots.txt: production crawling must be allowed");
   }
-  const advertised = robots.filter(line => /^sitemap:/i.test(line)).map(line => line.replace(/^sitemap:\s*/i, ""));
+  const advertised = robots.filter((line) => /^sitemap:/i.test(line)).map((line) => line.replace(/^sitemap:\s*/i, ""));
   if (advertised.length !== 1 || advertised[0] !== entry) problems.push(`robots.txt: expected Sitemap: ${entry}`);
 
   const children = locations(await read("sitemap-index.xml"), "sitemapindex", "sitemap-index.xml");
@@ -106,22 +116,28 @@ try {
   }
 
   const expected = new Set<string>();
-  for (const file of (await readdir(dist, { recursive: true })).filter(file => file.endsWith(".html"))) {
+  for (const file of (await readdir(dist, { recursive: true })).filter((file) => file.endsWith(".html"))) {
     const html = await read(file);
     // Public verification files are not pages. The CLI adapter supplies robust
     // attribute/entity parsing without leaking parse5 into another module.
     const { doc } = parseHtml(html);
     if (!doc.isPage() && !/<head[\s>]/i.test(html)) continue;
     const head = doc.querySelector("head");
-    const metas = head?.children().filter(node => node.tag === "meta") ?? [];
-    const noindex = metas.some(node => ["robots", "googlebot"].includes(node.attr("name")?.toLowerCase() ?? "")
-      && /(?:^|[\s,])(noindex|none)(?:$|[\s,])/i.test(node.attr("content") ?? ""));
-    const redirect = metas.some(node => node.attr("http-equiv")?.toLowerCase() === "refresh");
+    const metas = head?.children().filter((node) => node.tag === "meta") ?? [];
+    const noindex = metas.some(
+      (node) =>
+        ["robots", "googlebot"].includes(node.attr("name")?.toLowerCase() ?? "") &&
+        /(?:^|[\s,])(noindex|none)(?:$|[\s,])/i.test(node.attr("content") ?? ""),
+    );
+    const redirect = metas.some((node) => node.attr("http-equiv")?.toLowerCase() === "refresh");
     const path = file.split("\\").join("/");
     if (/^(404|500)\.html$/.test(path) || noindex || redirect) continue;
     const identity = new URL(path === "index.html" ? "/" : `/${path.replace(/\.html$/, "")}`, SITE_URL).href;
-    const canonicals = head?.children().filter(node => node.tag === "link"
-      && node.attr("rel")?.toLowerCase().split(/\s+/).includes("canonical")) ?? [];
+    const canonicals =
+      head
+        ?.children()
+        .filter((node) => node.tag === "link" && node.attr("rel")?.toLowerCase().split(/\s+/).includes("canonical")) ??
+      [];
     if (canonicals.length !== 1 || !canonicals[0]?.attr("href")) {
       problems.push(`${path}: expected one canonical URL`);
       continue;
@@ -129,9 +145,13 @@ try {
     const canonical = new URL(canonicals[0].attr("href")!, identity).href;
     if (canonical === identity) expected.add(identity);
   }
-  for (const url of urls) if (!expected.has(url)) problems.push(`Sitemap URL is not an indexable canonical page: ${url}`);
+  for (const url of urls)
+    if (!expected.has(url)) problems.push(`Sitemap URL is not an indexable canonical page: ${url}`);
   for (const url of expected) if (!urls.has(url)) problems.push(`Canonical page missing from sitemap: ${url}`);
-  if (!problems.length) process.stdout.write(`✓ Crawler checks passed: ${urls.size} canonical pages in ${seenMaps.size} child sitemap(s)\n`);
+  if (!problems.length)
+    process.stdout.write(
+      `✓ Crawler checks passed: ${urls.size} canonical pages in ${seenMaps.size} child sitemap(s)\n`,
+    );
 } catch (error) {
   problems.push(error instanceof Error ? error.message : String(error));
 }

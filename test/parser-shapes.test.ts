@@ -24,9 +24,7 @@ test("parse5 ^8 reports the shapes the CLI adapter reads", () => {
   assert.equal(typeof (doctype as { name?: unknown }).name, "string", "doctype needs a name token");
   assert.ok("sourceCodeLocation" in doctype, "doctype needs sourceCodeLocation for ranges");
 
-  const html = document.childNodes.find(
-    (child): child is typeof child & { tagName: string } => "tagName" in child,
-  );
+  const html = document.childNodes.find((child): child is typeof child & { tagName: string } => "tagName" in child);
   assert.ok(html && (html as { tagName: string }).tagName === "html", "expected an <html> element");
   const element = html as unknown as {
     tagName: string;
@@ -42,8 +40,7 @@ test("parse5 ^8 reports the shapes the CLI adapter reads", () => {
       typeof child === "object" && child !== null && "tagName" in child,
   );
   assert.ok(head, "expected a <head> element");
-  const loc = (doctype as { sourceCodeLocation?: { startOffset: number; endOffset: number } })
-    .sourceCodeLocation;
+  const loc = (doctype as { sourceCodeLocation?: { startOffset: number; endOffset: number } }).sourceCodeLocation;
   assert.ok(
     typeof loc?.startOffset === "number" && typeof loc?.endOffset === "number",
     "sourceCodeLocation must carry byte offsets",
@@ -58,8 +55,7 @@ test("parse5 template content lives in a fragment the adapter must step into", (
     for (const node of nodes) {
       if (typeof node !== "object" || node === null) continue;
       if ("tagName" in node && (node as { tagName: string }).tagName === "template") return node;
-      const children: unknown =
-        "childNodes" in node ? (node as { childNodes: unknown[] }).childNodes : [];
+      const children: unknown = "childNodes" in node ? (node as { childNodes: unknown[] }).childNodes : [];
       const found = Array.isArray(children) ? find(children) : null;
       if (found) return found;
     }
@@ -101,7 +97,9 @@ test("@html-eslint/parser ^0.66 reports the shapes the plugin adapter reads", ()
   }
 
   // Element attributes carry key/value with ranges; locations are 0-based ESLint columns.
-  const findTag = (nodes: unknown[]): null | {
+  const findTag = (
+    nodes: unknown[],
+  ): null | {
     attributes?: { key: { value: string }; value?: { value: string }; range?: [number, number] }[];
     loc?: { start: { line: number; column: number } };
     range?: [number, number];

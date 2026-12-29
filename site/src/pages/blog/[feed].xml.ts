@@ -7,7 +7,8 @@ export async function getStaticPaths() {
   return (await getPosts()).length === 0 ? [] : [{ params: { feed: "feed" } }];
 }
 
-const escape = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const escape = (text: string): string =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** Atom 1.0 (RFC 4287): one entry per post, its description as the summary. */
 export const GET: APIRoute = async ({ site }) => {

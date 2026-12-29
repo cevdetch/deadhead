@@ -20,7 +20,8 @@ const lint = (ruleId: string, head: string, body = "", fix = false) => {
 };
 
 test("x-dns-prefetch-control: on and empty change nothing in any engine; other values opt out in Firefox", () => {
-  const tag = (attrs: string) => lint("meta/http-equiv-x-dns-prefetch-control", `<meta http-equiv="x-dns-prefetch-control" ${attrs}>`, "", true);
+  const tag = (attrs: string) =>
+    lint("meta/http-equiv-x-dns-prefetch-control", `<meta http-equiv="x-dns-prefetch-control" ${attrs}>`, "", true);
   for (const attrs of ['content="on"', 'content="ON"', 'content=""', ""]) {
     const findings = tag(attrs);
     assert.equal(findings.length, 1, attrs);
@@ -28,7 +29,11 @@ test("x-dns-prefetch-control: on and empty change nothing in any engine; other v
   }
   assert.equal(tag('content="off"').length, 0);
   assert.equal(tag('content="no"').length, 0, "Firefox reads any value but on or empty as off");
-  assert.equal(tag('content=" on "').length, 0, "neither engine trims: padded, it is not on, and Firefox reads it as off");
+  assert.equal(
+    tag('content=" on "').length,
+    0,
+    "neither engine trims: padded, it is not on, and Firefox reads it as off",
+  );
 });
 
 test("charset-value: an empty charset declares nothing", () => {
@@ -39,20 +44,33 @@ test("charset-value: an empty charset declares nothing", () => {
 test("viewport-missing: a desktop page that names its separate mobile URL needs no viewport", () => {
   const page = (head: string) => {
     const rule = rules.filter((r) => r.meta.ruleId === "head/viewport-missing");
-    return run(rule, parseHtml(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>t</title>${head}</head><body></body></html>`)).length;
+    return run(
+      rule,
+      parseHtml(
+        `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>t</title>${head}</head><body></body></html>`,
+      ),
+    ).length;
   };
-  assert.equal(page('<link rel="alternate" media="only screen and (max-width: 640px)" href="https://m.example.com/">'), 0);
-  assert.equal(page('<link rel="alternate" hreflang="de" href="https://example.com/de/">'), 1, "an alternate without media is no mobile URL");
+  assert.equal(
+    page('<link rel="alternate" media="only screen and (max-width: 640px)" href="https://m.example.com/">'),
+    0,
+  );
+  assert.equal(
+    page('<link rel="alternate" hreflang="de" href="https://example.com/de/">'),
+    1,
+    "an alternate without media is no mobile URL",
+  );
   assert.equal(page(""), 1);
 });
 
-test("meta/title: Swiftype reads its own class=\"swiftype\" title field", () => {
+test('meta/title: Swiftype reads its own class="swiftype" title field', () => {
   assert.equal(lint("meta/title", '<meta class="swiftype" name="title" data-type="string" content="t">').length, 0);
   assert.equal(lint("meta/title", '<meta name="title" content="t">').length, 1);
 });
 
 test("json-ld-unescaped-lt: only an unescaped </ lets a </script value end the block", () => {
-  const ld = (json: string) => lint("script/json-ld-unescaped-lt", `<script type="application/ld+json">${json}</script>`);
+  const ld = (json: string) =>
+    lint("script/json-ld-unescaped-lt", `<script type="application/ld+json">${json}</script>`);
   assert.equal(ld('{"text": "<p>Fish</p>"}').length, 1, "the serializer passes </ through");
   assert.equal(ld('{"text": "<p>Fish<\\/p>"}').length, 0, "slashes escaped: </script would come out <\\/script");
   assert.equal(ld('{"text": "5 < 6, <3"}').length, 0, "a bare < cannot end the block");

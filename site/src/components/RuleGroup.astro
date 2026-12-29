@@ -15,7 +15,9 @@ const { back, heading, blurb, rules } = Astro.props;
 const intro = Astro.slots.has("default") ? await Astro.slots.render("default") : "";
 ---
 
-<nav aria-label="Breadcrumb"><a href={back.href}>{back.label}</a></nav>
+<nav aria-label="Breadcrumb">
+  <a href={back.href}>{back.label}</a>
+</nav>
 <h1>{heading}</h1>
 <p class="lede">{blurb}</p>
 {intro.trim() !== "" && (

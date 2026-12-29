@@ -31,9 +31,7 @@ export type Simple = TagSel | AttrSel | NotSel;
 /** One comma-separated alternative: a compound of simple selectors, no combinators. */
 export type Compound = Simple[];
 
-export type SelectorParse =
-  | { ok: true; ast: Compound[] }
-  | { ok: false; index: number; message: string };
+export type SelectorParse = { ok: true; ast: Compound[] } | { ok: false; index: number; message: string };
 
 const IDENT = /[a-zA-Z_-][a-zA-Z0-9_-]*/y;
 const TAG = /[a-z][a-z0-9-]*/y;
@@ -111,10 +109,7 @@ export function parseSelector(input: string): SelectorParse {
       op = "=";
       i += 1;
     } else {
-      return fail(
-        i,
-        `expected \`]\` or an operator (=, ~=, ^=, $=, *=) in the attribute selector opened at ${open}`,
-      );
+      return fail(i, `expected \`]\` or an operator (=, ~=, ^=, $=, *=) in the attribute selector opened at ${open}`);
     }
     ws();
     let value: string | null = null;
@@ -172,10 +167,7 @@ export function parseSelector(input: string): SelectorParse {
           const name = /[a-zA-Z-]*/y;
           name.lastIndex = i + 1;
           const pseudo = name.exec(input)?.[0] ?? "";
-          return fail(
-            i,
-            `pseudo-class \`:${pseudo}\` is not supported; only \`:not(...)\` is`,
-          );
+          return fail(i, `pseudo-class \`:${pseudo}\` is not supported; only \`:not(...)\` is`);
         }
         i += ":not(".length;
         ws();
@@ -199,10 +191,7 @@ export function parseSelector(input: string): SelectorParse {
         return fail(i, "the universal selector `*` is not supported");
       }
       if (ch === "." || ch === "#") {
-        return fail(
-          i,
-          `\`${ch}\` selectors are not supported; use [class~=name] or [id=name]`,
-        );
+        return fail(i, `\`${ch}\` selectors are not supported; use [class~=name] or [id=name]`);
       }
       if (ch !== undefined && /[A-Z]/.test(ch)) {
         return fail(i, "tag names must be lowercase");

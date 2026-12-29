@@ -24,10 +24,7 @@ test("template children sit behind content", () => {
   } | null;
   assert.ok(template, "expected a <template>");
   assert.ok(template.content, "template needs a content fragment");
-  assert.ok(
-    (template.content.children?.length ?? 0) > 0,
-    "template content must hold the parsed markup",
-  );
+  assert.ok((template.content.children?.length ?? 0) > 0, "template content must hold the parsed markup");
 
   // The adapter steps into content, so it sees the span either way.
   const parsed = fromDocument(document);
@@ -55,9 +52,7 @@ test("tagName keeps the author's case; the port lowercases", () => {
 });
 
 test("the doctype keeps the author's case; the port lowercases", () => {
-  const { document } = parseHTML(
-    '<!DOCTYPE HTML><html lang="en"><head><title>t</title></head><body></body></html>',
-  );
+  const { document } = parseHTML('<!DOCTYPE HTML><html lang="en"><head><title>t</title></head><body></body></html>');
   assert.equal(document.doctype?.name, "HTML", "linkedom keeps the author's case");
   const doctype = fromDocument(document).doc.doctype();
   assert.ok(doctype, "expected a doctype");

@@ -10,9 +10,11 @@ const rules = await getCollection("rules");
 // Group by the namespace half of the ruleId. Namespaces say where the thing
 // lives, never whether it is bad, so this grouping is stable across a rule
 // changing severity: which is the whole reason ids are namespaced that way.
-const namespaces = [...groupRules(rules, (rule) => [rule.data.ruleId.split("/")[0]!])].map(
-  ([namespace, list]) => ({ namespace, blurb: namespaceBlurbs[namespace], rules: list }),
-);
+const namespaces = [...groupRules(rules, (rule) => [rule.data.ruleId.split("/")[0]!])].map(([namespace, list]) => ({
+  namespace,
+  blurb: namespaceBlurbs[namespace],
+  rules: list,
+}));
 
 const count = rules.length;
 ---
@@ -21,20 +23,30 @@ const count = rules.length;
   title={`All ${count} HTML lint rules, by namespace`}
   description={`All ${count} deadhead rules, grouped by where in the markup the thing lives.`}
 >
-    <h1>Rules</h1>
-    <p class="lede">
-      {count} rules, grouped by where the markup lives. A rule's id never
-      changes, so your suppression comments and baselines keep working.
-    </p>
-    <p>Browse the same rules <a href="/topics">by topic</a> or <a href="/impacts">by impact</a>.</p>
+  <h1>Rules</h1>
+  <p class="lede">
+    {count} rules, grouped by where the markup lives. A rule's id never changes, so your suppression comments and
+    baselines keep working.
+  </p>
+  <p>
+    Browse the same rules <a href="/topics">by topic</a> or <a href="/impacts">by impact</a>.
+  </p>
 
-    <nav aria-label="Namespaces">{namespaces.map(({ namespace }) => <a href={`#${namespace}`}><code>{namespace}/</code></a>)}</nav>
-
-    {namespaces.map(({ namespace, blurb, rules: list }) => (
-      <section>
-        <h2 id={namespace}><code>{namespace}/</code></h2>
-        {blurb && <p>{blurb}</p>}
-        <RuleList rules={list} />
-      </section>
+  <nav aria-label="Namespaces">
+    {namespaces.map(({ namespace }) => (
+      <a href={`#${namespace}`}>
+        <code>{namespace}/</code>
+      </a>
     ))}
+  </nav>
+
+  {namespaces.map(({ namespace, blurb, rules: list }) => (
+    <section>
+      <h2 id={namespace}>
+        <code>{namespace}/</code>
+      </h2>
+      {blurb && <p>{blurb}</p>}
+      <RuleList rules={list} />
+    </section>
+  ))}
 </Layout>

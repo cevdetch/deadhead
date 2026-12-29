@@ -17,7 +17,10 @@ const TEXT_ROOTS = ["content", "packages", "scripts", "test", "site/src", "READM
 const TEXT_EXT = /\.(md|ts|astro|html|json|yml|yaml)$/;
 
 async function exists(path: string): Promise<boolean> {
-  return stat(path).then(() => true, () => false);
+  return stat(path).then(
+    () => true,
+    () => false,
+  );
 }
 
 async function* textFiles(root: string, entry: string): AsyncGenerator<string> {
@@ -74,7 +77,11 @@ if (import.meta.main) {
   }
   const root = process.cwd();
   // git mv first so history follows the files; then rewrite references.
-  for (const [a, b] of [[`content/rules/${from}.md`, `content/rules/${to}.md`], [`packages/rules/logic/${from}.ts`, `packages/rules/logic/${to}.ts`], [`test/fixtures/${from}`, `test/fixtures/${to}`]] as const) {
+  for (const [a, b] of [
+    [`content/rules/${from}.md`, `content/rules/${to}.md`],
+    [`packages/rules/logic/${from}.ts`, `packages/rules/logic/${to}.ts`],
+    [`test/fixtures/${from}`, `test/fixtures/${to}`],
+  ] as const) {
     if (await exists(join(root, a))) {
       await mkdir(dirname(join(root, b)), { recursive: true });
       execFileSync("git", ["mv", a, b], { stdio: "inherit" });

@@ -26,7 +26,8 @@ export function isBlocked(bytes: number, head: string): boolean {
 const BROWSER_ERROR = /<body (?:class="neterror"|id="body" class="ssl")/;
 
 /** A not-found page: "404", "Page not found", "Error 404 - Site". Not "404 Media". */
-const NOT_FOUND_TITLE = /<title[^>]*>\s*(?:error\s*)?(?:404|page not found|not found)(?:\s*(?:not found|error|page))?\s*(?:[|:·–-][^<]*)?<\/title>/i;
+const NOT_FOUND_TITLE =
+  /<title[^>]*>\s*(?:error\s*)?(?:404|page not found|not found)(?:\s*(?:not found|error|page))?\s*(?:[|:·–-][^<]*)?<\/title>/i;
 
 /** A rendered page that is an error, not the home page: Chromium's own, or the site's 404. */
 export function isErrorPage(dom: string): boolean {
@@ -49,7 +50,8 @@ export function classifyRaw(f: RawFacts): Exclude<Outcome, "duplicate"> {
   if (f.error === "dns" || f.error === "connect" || f.error === "tls") return "no-site";
   if (f.error !== null || f.status === null) return "failed";
   if (!(f.contentType ?? "").toLowerCase().includes("html")) return "failed";
-  if (f.status >= 400) return WALL_STATUS.has(f.status) || CHALLENGE.test(f.head.slice(0, 20_000)) ? "blocked" : "failed";
+  if (f.status >= 400)
+    return WALL_STATUS.has(f.status) || CHALLENGE.test(f.head.slice(0, 20_000)) ? "blocked" : "failed";
   return isBlocked(f.bytes, f.head) ? "blocked" : "linted";
 }
 

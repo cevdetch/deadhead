@@ -8,10 +8,21 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { deflateRawSync } from "node:zlib";
 
-import { decodeHandoff, encodeHandoff, HANDOFF_LIMIT, MAX_TEXT_BYTES, pack, unpack } from "../packages/browser/handoff.ts";
+import {
+  decodeHandoff,
+  encodeHandoff,
+  HANDOFF_LIMIT,
+  MAX_TEXT_BYTES,
+  pack,
+  unpack,
+} from "../packages/browser/handoff.ts";
 
 test("handoff: a page survives the round trip, Unicode included", async () => {
-  const page = { url: "https://example.test/ä?q=1#x", html: "<!doctype html><title>日本語</title>", source: "raw" as const };
+  const page = {
+    url: "https://example.test/ä?q=1#x",
+    html: "<!doctype html><title>日本語</title>",
+    source: "raw" as const,
+  };
   const fragment = await encodeHandoff(page);
   assert.match(fragment, /^#page=[A-Za-z0-9_-]+$/);
   assert.deepEqual(await decodeHandoff(fragment), page);

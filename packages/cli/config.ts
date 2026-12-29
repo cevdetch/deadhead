@@ -88,9 +88,7 @@ export function validateConfig(raw: unknown, knownRules: Set<string>, path: stri
         throw new ConfigError(`${path}: unknown rule \`${ruleId}\``);
       }
       if (setting !== "off" && !isSeverity(setting)) {
-        throw new ConfigError(
-          `${path}: rules["${ruleId}"] must be "off" or one of ${SEVERITY.join(", ")}`,
-        );
+        throw new ConfigError(`${path}: rules["${ruleId}"] must be "off" or one of ${SEVERITY.join(", ")}`);
       }
       out[ruleId] = setting;
     }

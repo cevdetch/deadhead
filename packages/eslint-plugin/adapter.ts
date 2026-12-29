@@ -66,8 +66,12 @@ function literalTextOf(node: Node, source: string): string | null {
   const children = childrenOf(node);
   const start = children[0]?.range?.[0];
   const end = children[children.length - 1]?.range?.[1];
-  const raw = typeof node.value === "object" && typeof node.value.value === "string" ? node.value.value :
-    start !== undefined && end !== undefined ? source.slice(start, end) : "";
+  const raw =
+    typeof node.value === "object" && typeof node.value.value === "string"
+      ? node.value.value
+      : start !== undefined && end !== undefined
+        ? source.slice(start, end)
+        : "";
   const normalized = raw.replace(/\r\n?/g, "\n");
   const text = RAW_TEXT.has(tag) ? normalized : decodeText(normalized);
   // The HTML tree builder ignores the first newline after <textarea>.
@@ -93,7 +97,10 @@ function textOf(node: Node, source: string): string {
     const current = stack.pop()!;
     if (current.type === "Comment") continue;
     const content = literalTextOf(current, source);
-    if (content !== null) { out += content; continue; }
+    if (content !== null) {
+      out += content;
+      continue;
+    }
     if (current.type === "Text") {
       const value = typeof current.value === "string" ? current.value.replace(/\r\n?/g, "\n") : "";
       out += decodeText(value);
@@ -136,7 +143,7 @@ function makePorts(
         const parent = parents.get(node);
         return parent === undefined ? null : portFor(parent);
       },
-      children: () => children ??= (elementChildren.get(node) ?? []).map(portFor),
+      children: () => (children ??= (elementChildren.get(node) ?? []).map(portFor)),
       index: () => {
         const parent = parents.get(node);
         return parent === undefined ? 0 : (elementChildren.get(parent) ?? []).indexOf(node);
@@ -250,7 +257,8 @@ export function fromProgram(program: unknown, source: string): Parsed {
     const tag = ELEMENT_TAG(node);
     if (node.type === "Comment" && node.range && node.loc) {
       const text = typeof node.value === "string" ? node.value : node.value?.value;
-      if (typeof text === "string") comments.push({ text, line: node.loc.start.line, endLine: node.loc.end.line, offset: node.range[0] });
+      if (typeof text === "string")
+        comments.push({ text, line: node.loc.start.line, endLine: node.loc.end.line, offset: node.range[0] });
     }
     if (tag !== null) {
       elements.push(node);

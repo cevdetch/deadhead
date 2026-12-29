@@ -48,7 +48,11 @@ a{display:block;color:#2d7dd2;font:11px/1.6 ui-monospace,monospace}
 `;
 
 /** One element with text, built without innerHTML (Trusted Types forbid it). */
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, className?: string): HTMLElementTagNameMap[K] => {
+const el = <K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  text?: string,
+  className?: string,
+): HTMLElementTagNameMap[K] => {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
   if (className !== undefined) node.className = className;
@@ -70,15 +74,26 @@ function render(findings: Finding[]): HTMLElement {
   const panel = el("section");
   const header = el("header");
   header.append(
-    el("h1", findings.length === 0 ? "deadhead: nothing to cut" : `deadhead: ${findings.length} finding${findings.length === 1 ? "" : "s"}`),
+    el(
+      "h1",
+      findings.length === 0
+        ? "deadhead: nothing to cut"
+        : `deadhead: ${findings.length} finding${findings.length === 1 ? "" : "s"}`,
+    ),
   );
   const report = el("button", "full report");
-  report.title = "Open this page's HTML on the try page: line numbers, advice and the fixed HTML. It travels in the link fragment, which no server receives.";
+  report.title =
+    "Open this page's HTML on the try page: line numbers, advice and the fixed HTML. It travels in the link fragment, which no server receives.";
   const note = el("p", undefined, "note");
   note.hidden = true;
   report.addEventListener("click", async () => {
     // window.open runs before any await, while the click still counts as a gesture.
-    const problem = await sendToTry(document, location.href, (url, init) => fetch(url, init), window.open("", "_blank"));
+    const problem = await sendToTry(
+      document,
+      location.href,
+      (url, init) => fetch(url, init),
+      window.open("", "_blank"),
+    );
     note.textContent = problem ?? "";
     note.hidden = problem === null;
   });

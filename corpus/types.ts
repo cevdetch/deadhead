@@ -30,7 +30,14 @@ export type SnapshotRecord = {
 export type Counts = Record<string, number>;
 
 /** A page's size raw, gzip and brotli, and what applying every autofix saves in each. */
-export type PageBytes = { page: number; gzip: number; brotli: number; saved: number; savedGzip: number; savedBrotli: number };
+export type PageBytes = {
+  page: number;
+  gzip: number;
+  brotli: number;
+  saved: number;
+  savedGzip: number;
+  savedBrotli: number;
+};
 
 /** One domain after linting, one line of corpus/data/lint-<commit>.jsonl. Local only: it names the domain. */
 export type LintLine = {

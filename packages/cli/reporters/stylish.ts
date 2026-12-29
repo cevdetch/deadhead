@@ -71,8 +71,6 @@ export const stylish: Reporter = (results) => {
     .map((severity) => `${counts[severity]} ${severity}`)
     .join(", ");
 
-  lines.push(
-    styleText("red", `✖ ${count} finding${count === 1 ? "" : "s"}`) + ` (${breakdown})`,
-  );
+  lines.push(styleText("red", `✖ ${count} finding${count === 1 ? "" : "s"}`) + ` (${breakdown})`);
   return `${lines.join("\n")}\n`;
 };

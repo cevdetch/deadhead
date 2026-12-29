@@ -8,13 +8,17 @@ function isHtml(res: ServerResponse): boolean {
   const type = String(res.getHeader("content-type") ?? "");
   const charset = /;\s*charset\s*=\s*"?([^;"\s]+)/i.exec(type)?.[1];
   const length = Number(res.getHeader("content-length"));
-  return res.statusCode >= 200 && res.statusCode < 300 && ![204, 205, 206].includes(res.statusCode) &&
+  return (
+    res.statusCode >= 200 &&
+    res.statusCode < 300 &&
+    ![204, 205, 206].includes(res.statusCode) &&
     /^text\/html(?:\s*;|\s*$)/i.test(type) &&
     (charset === undefined || /^utf-?8$/i.test(charset)) &&
     /^(?:identity)?$/i.test(String(res.getHeader("content-encoding") ?? "")) &&
     res.getHeader("content-range") === undefined &&
     !/\bno-transform\b/i.test(String(res.getHeader("cache-control") ?? "")) &&
-    !(length > MAX_BYTES);
+    !(length > MAX_BYTES)
+  );
 }
 
 /** The returned script contains only report data; never the page's HTML. */
@@ -43,8 +47,12 @@ export function observeHtml(
   };
   const collect = (chunk: unknown, encoding?: BufferEncoding) => {
     if (!eligible || chunk === undefined || chunk === null || typeof chunk === "function") return;
-    const length = typeof chunk === "string" ? Buffer.byteLength(chunk, encoding) :
-      chunk instanceof Uint8Array ? chunk.byteLength : 0;
+    const length =
+      typeof chunk === "string"
+        ? Buffer.byteLength(chunk, encoding)
+        : chunk instanceof Uint8Array
+          ? chunk.byteLength
+          : 0;
     if (length === 0) return;
     size += length;
     if (size > MAX_BYTES) {
@@ -55,7 +63,11 @@ export function observeHtml(
 
   // Frameworks can put headers directly in writeHead rather than setHeader.
   // Stage those first, so eligibility and length removal see the final values.
-  res.writeHead = (statusCode, statusMessageOrHeaders?: string | OutgoingHttpHeaders | (string | number | string[])[], headers?: OutgoingHttpHeaders | (string | number | string[])[]) => {
+  res.writeHead = (
+    statusCode,
+    statusMessageOrHeaders?: string | OutgoingHttpHeaders | (string | number | string[])[],
+    headers?: OutgoingHttpHeaders | (string | number | string[])[],
+  ) => {
     const fields = typeof statusMessageOrHeaders === "string" ? headers : statusMessageOrHeaders;
     if (Array.isArray(fields)) {
       const combined = new Map<string, (string | number | string[])[]>();
@@ -70,16 +82,24 @@ export function observeHtml(
     }
     res.statusCode = statusCode;
     prepare();
-    return typeof statusMessageOrHeaders === "string" ? writeHead(statusCode, statusMessageOrHeaders) : writeHead(statusCode);
+    return typeof statusMessageOrHeaders === "string"
+      ? writeHead(statusCode, statusMessageOrHeaders)
+      : writeHead(statusCode);
   };
 
   // Forward Node's callback/encoding overloads. collect ignores callbacks and
   // copies bytes before the caller can reuse a buffer. The original write's
   // boolean and drain events pass through.
-  res.write = (chunk: unknown, encodingOrCallback?: BufferEncoding | ((error?: Error | null) => void), callback?: (error?: Error | null) => void) => {
+  res.write = (
+    chunk: unknown,
+    encodingOrCallback?: BufferEncoding | ((error?: Error | null) => void),
+    callback?: (error?: Error | null) => void,
+  ) => {
     prepare();
     collect(chunk, typeof encodingOrCallback === "string" ? encodingOrCallback : undefined);
-    return typeof encodingOrCallback === "string" ? write(chunk, encodingOrCallback, callback) : write(chunk, encodingOrCallback ?? callback);
+    return typeof encodingOrCallback === "string"
+      ? write(chunk, encodingOrCallback, callback)
+      : write(chunk, encodingOrCallback ?? callback);
   };
   res.end = (chunkOrCallback?: unknown, encodingOrCallback?: BufferEncoding | (() => void), callback?: () => void) => {
     prepare();
@@ -95,14 +115,22 @@ export function observeHtml(
           if (typeof encodingOrCallback === "string") write(chunkOrCallback, encodingOrCallback);
           else write(chunkOrCallback);
         }
-        const done = typeof chunkOrCallback === "function" ? chunkOrCallback as () => void :
-          typeof encodingOrCallback === "function" ? encodingOrCallback : callback;
+        const done =
+          typeof chunkOrCallback === "function"
+            ? (chunkOrCallback as () => void)
+            : typeof encodingOrCallback === "function"
+              ? encodingOrCallback
+              : callback;
         return end(script, "utf8", done);
       }
     }
     chunks = [];
     if (typeof chunkOrCallback === "function") return end(chunkOrCallback as () => void);
-    return typeof encodingOrCallback === "string" ? end(chunkOrCallback, encodingOrCallback, callback) : end(chunkOrCallback, encodingOrCallback ?? callback);
+    return typeof encodingOrCallback === "string"
+      ? end(chunkOrCallback, encodingOrCallback, callback)
+      : end(chunkOrCallback, encodingOrCallback ?? callback);
   };
-  res.once("close", () => { chunks = []; });
+  res.once("close", () => {
+    chunks = [];
+  });
 }

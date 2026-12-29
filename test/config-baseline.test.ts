@@ -4,12 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-import {
-  applyBaseline,
-  readBaseline,
-  summarise,
-  writeBaseline,
-} from "../packages/cli/baseline.ts";
+import { applyBaseline, readBaseline, summarise, writeBaseline } from "../packages/cli/baseline.ts";
 import { ConfigError, loadConfig } from "../packages/cli/config.ts";
 import type { FileResult } from "../packages/cli/reporters/index.ts";
 import type { Finding } from "../packages/core/types.ts";
@@ -68,13 +63,10 @@ test("a valid config loads with its options intact", async () => {
 });
 
 test("a rule may be re-severitied, not only switched off", async () => {
-  await withConfig(
-    'export default { rules: { "attr/script-type-javascript": "harmful" } };',
-    async (dir) => {
-      const loaded = await loadConfig(dir, undefined, KNOWN);
-      assert.equal(loaded?.config.rules?.["attr/script-type-javascript"], "harmful");
-    },
-  );
+  await withConfig('export default { rules: { "attr/script-type-javascript": "harmful" } };', async (dir) => {
+    const loaded = await loadConfig(dir, undefined, KNOWN);
+    assert.equal(loaded?.config.rules?.["attr/script-type-javascript"], "harmful");
+  });
 });
 
 test("a typo in a rule id is an error, not a silently ignored setting", async () => {
@@ -144,7 +136,10 @@ test("a baseline absorbs exactly what it accounts for and no more", () => {
 test("a different rule is never absorbed by another rule's allowance", () => {
   const baseline = summarise([result("a.html", "r/one", "r/one")]);
   const { results } = applyBaseline([result("a.html", "r/one", "r/two")], baseline);
-  assert.deepEqual(results[0]?.findings.map((f) => f.ruleId), ["r/two"]);
+  assert.deepEqual(
+    results[0]?.findings.map((f) => f.ruleId),
+    ["r/two"],
+  );
 });
 
 test("fixing the backlog is reported as entries no longer needed", () => {
@@ -185,6 +180,11 @@ test("a baseline written from one directory applies from another", async () => {
   const base = "/repo";
   const written = summarise([{ file: "/repo/site/a.html", findings: [finding], fixed: 0, warnings: [] }], base);
   assert.deepEqual(Object.keys(written.entries), ["site/a.html"]);
-  const applied = applyBaseline([{ file: "site/a.html", findings: [finding], fixed: 0, warnings: [] }], written, base, "/repo");
+  const applied = applyBaseline(
+    [{ file: "site/a.html", findings: [finding], fixed: 0, warnings: [] }],
+    written,
+    base,
+    "/repo",
+  );
   assert.equal(applied.results[0]!.findings.length, 0);
 });

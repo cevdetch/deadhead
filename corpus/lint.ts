@@ -57,11 +57,12 @@ export function lintRecord(
   if (record.rendered !== null) {
     if (isErrorPage(record.rendered)) renderedOutcome = "failed";
     else renderedOutcome = isBlocked(Buffer.byteLength(record.rendered), record.rendered) ? "blocked" : "linted";
-  }
-  else if (record.renderError !== null) renderedOutcome = "failed";
+  } else if (record.renderError !== null) renderedOutcome = "failed";
   const rendered =
     renderedOutcome === "linted" && record.rendered !== null
-      ? lintSource(record.rendered, `${record.domain}.rendered.html`, compiled, {}).findings.filter((f) => !RENDER_EXCLUDED.has(f.ruleId))
+      ? lintSource(record.rendered, `${record.domain}.rendered.html`, compiled, {}).findings.filter(
+          (f) => !RENDER_EXCLUDED.has(f.ruleId),
+        )
       : [];
 
   const line: LintLine = {
@@ -101,17 +102,22 @@ if (import.meta.main) {
   const samples: string[] = [];
   const wanted = Number(values.samples);
   for (const file of files) {
-    const record = JSON.parse(gunzipSync(await readFile(join(values.snapshot, file))).toString("utf8")) as SnapshotRecord;
+    const record = JSON.parse(
+      gunzipSync(await readFile(join(values.snapshot, file))).toString("utf8"),
+    ) as SnapshotRecord;
     const { line, raw } = lintRecord(record, compiled, ops);
     lines.push(JSON.stringify(line));
     if (values.rule !== undefined && samples.length < wanted) {
       for (const finding of raw.filter((f) => f.ruleId === values.rule).slice(0, 1)) {
-        samples.push(`#${record.rank} ${record.domain} ${finding.loc?.line ?? "?"}:${finding.loc?.col ?? "?"} ${finding.node.snippet}${finding.detail === undefined ? "" : ` (${finding.detail})`}`);
+        samples.push(
+          `#${record.rank} ${record.domain} ${finding.loc?.line ?? "?"}:${finding.loc?.col ?? "?"} ${finding.node.snippet}${finding.detail === undefined ? "" : ` (${finding.detail})`}`,
+        );
       }
     }
   }
   const out = join(values.out, `lint-${commit}.jsonl`);
   await writeFile(out, `${lines.join("\n")}\n`);
   console.log(`${out}: ${lines.length} sites`);
-  if (values.rule !== undefined) console.log(`\n${values.rule}, ${samples.length} samples (local only, never publish):\n${samples.join("\n")}`);
+  if (values.rule !== undefined)
+    console.log(`\n${values.rule}, ${samples.length} samples (local only, never publish):\n${samples.join("\n")}`);
 }

@@ -5,7 +5,11 @@ import type { Results } from "./figures.ts";
  * path from `import.meta.url` would point into dist. Raw text for `/data/`,
  * parsed objects for figures.
  */
-const files = import.meta.glob<string>("../../../corpus/results/*.json", { query: "?raw", import: "default", eager: true });
+const files = import.meta.glob<string>("../../../corpus/results/*.json", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
 const byName = new Map(Object.entries(files).map(([path, text]) => [path.split("/").at(-1)!, text]));
 
 /** The raw JSON of `corpus/results/<name>`; throws when it does not exist. */

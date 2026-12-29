@@ -23,5 +23,4 @@ export function tally(results: FileResult[]): Record<Severity, number> {
 export const total = (results: FileResult[]): number =>
   results.reduce((sum, result) => sum + result.findings.length, 0);
 
-export const totalFixed = (results: FileResult[]): number =>
-  results.reduce((sum, result) => sum + result.fixed, 0);
+export const totalFixed = (results: FileResult[]): number => results.reduce((sum, result) => sum + result.fixed, 0);

@@ -12,7 +12,12 @@ export const portOf = (html: string, selector: string): ElementPort => {
 };
 
 /** Logic modules only read ctx.ruleId; report() is never called by match(). */
-const ctx = { ruleId: "test", report: () => { throw new Error("unused"); } } as unknown as RuleContext;
+const ctx = {
+  ruleId: "test",
+  report: () => {
+    throw new Error("unused");
+  },
+} as unknown as RuleContext;
 
 /** robots-value's match() on one `<meta name=… content=…>` tag. */
 const robotsTag = async (name: string, content: string): Promise<boolean> => {
@@ -91,7 +96,11 @@ test("bingbot, yandex, applebot: checked against every crawler's tokens", async 
   for (const name of ["bingbot", "yandex", "applebot"]) {
     assert.equal(await robotsTag(name, "no-index"), true, `${name} no-index`);
     assert.equal(await robotsTag(name, "noodp"), true, `${name} noodp`);
-    assert.equal(await robotsTag(name, "noindex, nofollow, noarchive, nocache, archive"), false, `${name} documented tokens`);
+    assert.equal(
+      await robotsTag(name, "noindex, nofollow, noarchive, nocache, archive"),
+      false,
+      `${name} documented tokens`,
+    );
   }
 });
 
@@ -104,7 +113,13 @@ test("retired names trip under every name", async () => {
 });
 
 for (const directive of [
-  "prefetch-src", "plugin-types", "navigate-to", "referrer", "reflected-xss", "report-uri", "block-all-mixed-content",
+  "prefetch-src",
+  "plugin-types",
+  "navigate-to",
+  "referrer",
+  "reflected-xss",
+  "report-uri",
+  "block-all-mixed-content",
 ]) {
   test(`csp-${directive}: trips on the directive name, never on a value or another directive`, async () => {
     const { match } = await import(`../packages/rules/logic/meta/csp-${directive}.ts`);
@@ -167,7 +182,8 @@ test("charset-obsolete: fixable on a, and on a link that loads no stylesheet", a
 });
 
 test("charset-obsolete: fixable on script unless it decodes an external classic script", async () => {
-  const on = (attrs: string) => fixableOn("attr/charset-obsolete", `<script charset="iso-8859-1" ${attrs}></script>`, "script");
+  const on = (attrs: string) =>
+    fixableOn("attr/charset-obsolete", `<script charset="iso-8859-1" ${attrs}></script>`, "script");
   assert.equal(await on(""), true);
   assert.equal(await on('type="module" src="a.js"'), true);
   assert.equal(await on('type="application/json" src="a.json"'), true);
@@ -242,7 +258,8 @@ for (const tag of ["cursor", "solidcolor"]) {
 test("apple-mobile-web-app-status-bar-style: reports what styles nothing, never black or black-translucent", async () => {
   // Everything it reports styles nothing, so the autofix needs no veto.
   const { match } = await import("../packages/rules/logic/meta/apple-mobile-web-app-status-bar-style.ts");
-  const on = (attrs: string) => match(portOf(`<meta name="apple-mobile-web-app-status-bar-style"${attrs}>`, "meta"), ctx);
+  const on = (attrs: string) =>
+    match(portOf(`<meta name="apple-mobile-web-app-status-bar-style"${attrs}>`, "meta"), ctx);
   assert.equal(on(""), true);
   assert.equal(on(' content="default"'), true);
   assert.equal(on(' content=" Default "'), true);
@@ -260,14 +277,30 @@ test("apple-mobile-web-app-capable: fixable beside a manifest link and no startu
   assert.equal(on(`${tag}<link rel="manifest" href="/app.webmanifest">`), true);
   assert.equal(on(`<link rel="Manifest" href="/app.webmanifest">${tag}`), true);
   assert.equal(on(tag), false, "no manifest: iOS 16.4 to 18 would save a bookmark");
-  assert.equal(on(`${tag}<link rel="manifest" href="/m.json"><link rel="apple-touch-startup-image" href="/s.png">`), false, "splash screens");
+  assert.equal(
+    on(`${tag}<link rel="manifest" href="/m.json"><link rel="apple-touch-startup-image" href="/s.png">`),
+    false,
+    "splash screens",
+  );
   // A fragment's top-level tag has no siblings to read.
   assert.equal(fixable(portOf(`${tag}<link rel="manifest" href="/m.json">`, "meta")), false);
 });
 
 test("http-equiv-unregistered-pragmas leaves every value another rule owns to that rule", async () => {
   const { match } = await import("../packages/rules/logic/meta/http-equiv-unregistered-pragmas.ts");
-  for (const value of ["robots", "x-robots-tag", "cache-control", "x-ua-compatible", "permissions-policy", "feature-policy", "set-cookie", "x-dns-prefetch-control", "description", "pics-label", "content-script-type"]) {
+  for (const value of [
+    "robots",
+    "x-robots-tag",
+    "cache-control",
+    "x-ua-compatible",
+    "permissions-policy",
+    "feature-policy",
+    "set-cookie",
+    "x-dns-prefetch-control",
+    "description",
+    "pics-label",
+    "content-script-type",
+  ]) {
     assert.equal(match(portOf(`<meta http-equiv="${value}" content="x">`, "meta"), ctx), false, value);
   }
   assert.equal(match(portOf('<meta http-equiv="x-made-up" content="x">', "meta"), ctx), true);
@@ -303,7 +336,15 @@ test("twitter-card-names: layout, attribution and override tags stay; duplicates
   for (const value of ["summary", "summary_large_image", "player", "app", "photo"]) {
     assert.deepEqual(on(`<meta name="twitter:card" content="${value}">`), [false, false], value);
   }
-  for (const name of ["twitter:site", "twitter:creator", "twitter:creator:id", "twitter:label1", "twitter:data2", "twitter:player", "twitter:player:stream"]) {
+  for (const name of [
+    "twitter:site",
+    "twitter:creator",
+    "twitter:creator:id",
+    "twitter:label1",
+    "twitter:data2",
+    "twitter:player",
+    "twitter:player:stream",
+  ]) {
     assert.deepEqual(on(`<meta name="${name}" content="x">`), [false, false], name);
   }
   // A differing value, or one with no counterpart, is an override X shows.
@@ -325,7 +366,10 @@ test("twitter-card-names: layout, attribution and override tags stay; duplicates
 
 test("og-required-properties: og:image alone completes a card; the rest falls back", async () => {
   const { check } = await import("../packages/rules/logic/meta/og-required-properties.ts");
-  const report = ((element: { tag: string }, extra: { detail: string }) => ({ tag: element.tag, ...extra })) as unknown as RuleContext["report"];
+  const report = ((element: { tag: string }, extra: { detail: string }) => ({
+    tag: element.tag,
+    ...extra,
+  })) as unknown as RuleContext["report"];
   const details = (head: string, page = true): unknown[] => {
     const html = page ? `<!doctype html><html><head>${head}</head></html>` : head;
     return check(parseHtml(html).doc, { ...ctx, report });
@@ -361,7 +405,11 @@ test("speculationrules-syntax: bad JSON and a non-object top level report; src a
   const { check } = await import("../packages/rules/logic/script/speculationrules-syntax.ts");
   const report = ((_: unknown, extra: { detail: string }) => extra.detail) as unknown as RuleContext["report"];
   const details = (body: string, attrs = ""): unknown[] =>
-    check(parseHtml(`<!doctype html><html><head><script type="speculationrules"${attrs}>${body}</script></head></html>`).doc, { ...ctx, report });
+    check(
+      parseHtml(`<!doctype html><html><head><script type="speculationrules"${attrs}>${body}</script></head></html>`)
+        .doc,
+      { ...ctx, report },
+    );
   assert.deepEqual(details('{"prefetch": [{"urls": ["/next"]}]}'), []);
   assert.deepEqual(details("{}"), []);
   for (const body of ["[]", "null", '"rules"', "1", "true"]) {
@@ -379,7 +427,10 @@ test("importmap-syntax: bad JSON and a non-object top level or key report; src a
   const { check } = await import("../packages/rules/logic/script/importmap-syntax.ts");
   const report = ((_: unknown, extra: { detail: string }) => extra.detail) as unknown as RuleContext["report"];
   const details = (body: string, attrs = ""): unknown[] =>
-    check(parseHtml(`<!doctype html><html><head><script type="importmap"${attrs}>${body}</script></head></html>`).doc, { ...ctx, report });
+    check(parseHtml(`<!doctype html><html><head><script type="importmap"${attrs}>${body}</script></head></html>`).doc, {
+      ...ctx,
+      report,
+    });
   assert.deepEqual(details('{"imports": {"lit": "/lit.js"}, "scopes": {}, "integrity": {}}'), []);
   assert.deepEqual(details("{}"), []);
   assert.deepEqual(details("[]"), ["top-level value is not a JSON object"]);
@@ -399,10 +450,17 @@ test("base-position: the capo.js top group may precede <base>; anything else is 
   const details = (head: string): unknown[] =>
     check(parseHtml(`<!doctype html><html><head>${head}</head></html>`).doc, { ...ctx, report });
   const base = '<base href="/docs/">';
-  assert.deepEqual(details(`<meta charset="utf-8"><meta http-equiv="x-ua-compatible" content="ie=edge"><meta name="Viewport" content="width=device-width">${base}`), []);
+  assert.deepEqual(
+    details(
+      `<meta charset="utf-8"><meta http-equiv="x-ua-compatible" content="ie=edge"><meta name="Viewport" content="width=device-width">${base}`,
+    ),
+    [],
+  );
   assert.deepEqual(details(`${base}<title>T</title>`), []);
   assert.deepEqual(details(`<title>T</title>${base}`), ["after <title>"]);
-  assert.deepEqual(details(`<meta charset="utf-8"><link rel="icon" href="i.png"><script src="a.js"></script>${base}`), ["after <link>"]);
+  assert.deepEqual(details(`<meta charset="utf-8"><link rel="icon" href="i.png"><script src="a.js"></script>${base}`), [
+    "after <link>",
+  ]);
   assert.deepEqual(details(`<meta name="description" content="d">${base}`), ["after <meta>"]);
   // A fragment's top-level <base> has no parent to read.
   assert.deepEqual(check(parseHtml(`<title>T</title>${base}`).doc, { ...ctx, report }), []);
@@ -418,7 +476,10 @@ test("http-equiv-origin-trial: reports a tag whose every Chromium token has expi
     return Buffer.concat([Buffer.from([version]), Buffer.alloc(64), length, payload]).toString("base64");
   };
   const details = (content: string, equiv = "origin-trial"): unknown[] =>
-    check(parseHtml(`<!doctype html><html><head><meta http-equiv="${equiv}" content="${content}"></head></html>`).doc, { ...ctx, report });
+    check(parseHtml(`<!doctype html><html><head><meta http-equiv="${equiv}" content="${content}"></head></html>`).doc, {
+      ...ctx,
+      report,
+    });
   const past = 1700000000;
   const future = 4102444800;
   assert.deepEqual(details(token(past)), ["F expired 2023-11-14"]);
@@ -435,7 +496,20 @@ test("http-equiv-origin-trial: reports a tag whose every Chromium token has expi
 test("modulepreload-as-value: non-module destinations trip; script-like, json, style, text and unknown values pass", async () => {
   const { match } = await import("../packages/rules/logic/link/modulepreload-as-value.ts");
   const on = (as: string): boolean => match(portOf(`<link rel="modulepreload" href="/m.mjs" as="${as}">`, "link"), ctx);
-  for (const as of ["font", "IMAGE", "fetch", "document", "style-x", "foo", "script", "worker", "audioworklet", "json", "style", "text"]) {
+  for (const as of [
+    "font",
+    "IMAGE",
+    "fetch",
+    "document",
+    "style-x",
+    "foo",
+    "script",
+    "worker",
+    "audioworklet",
+    "json",
+    "style",
+    "text",
+  ]) {
     const trips = ["font", "IMAGE", "fetch", "document"].includes(as);
     assert.equal(on(as), trips, as);
   }
@@ -446,10 +520,23 @@ test("metadata-position: a link moved out of the head, or written after an eleme
   const report = ((_: unknown, extra: { detail: string }) => extra.detail) as unknown as RuleContext["report"];
   const details = (html: string): unknown[] => check(parseHtml(html).doc, { ...ctx, report });
   const canonical = '<link rel="canonical" href="https://example.com/">';
-  assert.deepEqual(details(`<!doctype html><html><head><title>t</title><img src="p.gif" alt="">${canonical}</head><body></body></html>`), ["after <img>"]);
-  assert.deepEqual(details(`<!doctype html><html><head><title>t</title><noscript></noscript>${canonical}</head><body></body></html>`), []);
-  assert.deepEqual(details(`<!doctype html><html><head><title>t</title></head><body>${canonical}</body></html>`), ["outside <head>"]);
-  assert.deepEqual(details(`<!doctype html><html><head><title>t</title></head><body><p>x</p>${canonical}</body></html>`), ["after <p>"]);
+  assert.deepEqual(
+    details(
+      `<!doctype html><html><head><title>t</title><img src="p.gif" alt="">${canonical}</head><body></body></html>`,
+    ),
+    ["after <img>"],
+  );
+  assert.deepEqual(
+    details(`<!doctype html><html><head><title>t</title><noscript></noscript>${canonical}</head><body></body></html>`),
+    [],
+  );
+  assert.deepEqual(details(`<!doctype html><html><head><title>t</title></head><body>${canonical}</body></html>`), [
+    "outside <head>",
+  ]);
+  assert.deepEqual(
+    details(`<!doctype html><html><head><title>t</title></head><body><p>x</p>${canonical}</body></html>`),
+    ["after <p>"],
+  );
   // A fragment has no head for its links to sit in.
   assert.deepEqual(details(`<title>t</title><img src="p.gif" alt="">${canonical}`), []);
 });
@@ -463,18 +550,34 @@ test("json-ld-author-without-name: a bare @id credit reports unless a node on th
   const person = "https://example.com/#person";
   const post = (credit: object) => ld({ "@context": "https://schema.org", "@type": "BlogPosting", author: credit });
   assert.deepEqual(details(post({ "@id": person })), [`author ${person} has no name`]);
-  assert.deepEqual(details(post({ "@type": "Person", "@id": person, url: "https://example.com/" })), [`author ${person} has no name`]);
-  assert.deepEqual(details(post({ "@id": person, name: " " })), [`author ${person} has no name`]);
-  assert.deepEqual(details(ld({ "@type": "WebSite", publisher: [{ "@id": person }], "schema:creator": { "@id": "#org" } })), [
-    `publisher ${person} has no name; schema:creator #org has no name`,
+  assert.deepEqual(details(post({ "@type": "Person", "@id": person, url: "https://example.com/" })), [
+    `author ${person} has no name`,
   ]);
+  assert.deepEqual(details(post({ "@id": person, name: " " })), [`author ${person} has no name`]);
+  assert.deepEqual(
+    details(ld({ "@type": "WebSite", publisher: [{ "@id": person }], "schema:creator": { "@id": "#org" } })),
+    [`publisher ${person} has no name; schema:creator #org has no name`],
+  );
   // Named inline, or by a node with the same @id in this block's @graph or another block.
   assert.deepEqual(details(post({ "@id": person, name: "Jane Doe" })), []);
   assert.deepEqual(details(post({ "@id": person, name: { "@value": "Jane Doe", "@language": "en" } })), []);
-  assert.deepEqual(details(ld({ "@graph": [{ "@type": "Article", author: { "@id": person } }, { "@type": "Person", "@id": person, name: "Jane Doe" }] })), []);
+  assert.deepEqual(
+    details(
+      ld({
+        "@graph": [
+          { "@type": "Article", author: { "@id": person } },
+          { "@type": "Person", "@id": person, name: "Jane Doe" },
+        ],
+      }),
+    ),
+    [],
+  );
   assert.deepEqual(details(post({ "@id": person }) + ld({ "@type": "Person", "@id": person, name: "Jane Doe" })), []);
   // A named node under another spelling of the @id does not count.
-  assert.equal(details(post({ "@id": "#person" }) + ld({ "@type": "Person", "@id": person, name: "Jane Doe" })).length, 1);
+  assert.equal(
+    details(post({ "@id": "#person" }) + ld({ "@type": "Person", "@id": person, name: "Jane Doe" })).length,
+    1,
+  );
   // No @id, a string, broken JSON or a fragment: some other rule's business, or the layout's.
   assert.deepEqual(details(post({ "@type": "Person" })), []);
   assert.deepEqual(details(ld({ "@type": "Article", author: "Jane Doe" })), []);
@@ -488,23 +591,51 @@ test("json-ld-required-properties: ProfilePage and BreadcrumbList against Google
   const ld = (value: object) => `<script type="application/ld+json">${JSON.stringify(value)}</script>`;
   const details = (head: string, page = true): unknown[] =>
     check(parseHtml(page ? `<!doctype html><html><head>${head}</head></html>` : head).doc, { ...ctx, report });
-  const crumbs = (...items: object[]) => ld({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: items });
+  const crumbs = (...items: object[]) =>
+    ld({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: items });
   const books = { "@type": "ListItem", position: 1, name: "Books", item: "https://example.com/books" };
   assert.deepEqual(details(crumbs(books, { "@type": "ListItem", position: 2, name: "Science fiction" })), []);
   // A Thing item with a name stands in for the ListItem's, here or under its @id elsewhere on the page.
-  assert.deepEqual(details(crumbs({ position: 1, item: { "@id": "https://example.com/books", name: "Books" } }, { position: 2, name: "SF" })), []);
-  assert.deepEqual(details(crumbs({ position: 1, item: { "@id": "#books" } }, { position: 2, name: "SF" }) + ld({ "@id": "#books", name: "Books" })), []);
+  assert.deepEqual(
+    details(
+      crumbs({ position: 1, item: { "@id": "https://example.com/books", name: "Books" } }, { position: 2, name: "SF" }),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    details(
+      crumbs({ position: 1, item: { "@id": "#books" } }, { position: 2, name: "SF" }) +
+        ld({ "@id": "#books", name: "Books" }),
+    ),
+    [],
+  );
   assert.deepEqual(details(crumbs(books)), ["BreadcrumbList has 1 ListItem, want 2 or more"]);
   assert.deepEqual(details(crumbs()), ["BreadcrumbList has 0 ListItems, want 2 or more"]);
-  assert.deepEqual(details(crumbs({ name: "Books" }, { position: 2 })), ["ListItem 1 has no position; ListItem 1 has no item; ListItem 2 has no name"]);
+  assert.deepEqual(details(crumbs({ name: "Books" }, { position: 2 })), [
+    "ListItem 1 has no position; ListItem 1 has no item; ListItem 2 has no name",
+  ]);
   // The last of the trail is the highest position, wherever it sits in the array.
   assert.deepEqual(details(crumbs({ position: 2, name: "SF" }, books)), []);
-  assert.deepEqual(details(crumbs({ position: 2, name: "SF", item: "https://example.com/sf" }, { position: 1, name: "Books" })), ["ListItem 2 has no item"]);
+  assert.deepEqual(
+    details(crumbs({ position: 2, name: "SF", item: "https://example.com/sf" }, { position: 1, name: "Books" })),
+    ["ListItem 2 has no item"],
+  );
   // ProfilePage: mainEntity with a name or alternateName, inline or by @id on the page.
-  const profile = (mainEntity?: unknown) => ld({ "@type": "ProfilePage", ...(mainEntity === undefined ? {} : { mainEntity }) });
+  const profile = (mainEntity?: unknown) =>
+    ld({ "@type": "ProfilePage", ...(mainEntity === undefined ? {} : { mainEntity }) });
   assert.deepEqual(details(profile({ "@type": "Person", name: "Jane Doe" })), []);
   assert.deepEqual(details(profile({ "@type": "Person", alternateName: "janedoe" })), []);
-  assert.deepEqual(details(ld({ "@graph": [{ "@type": "ProfilePage", mainEntity: { "@id": "#me" } }, { "@type": "Person", "@id": "#me", name: "Jane Doe" }] })), []);
+  assert.deepEqual(
+    details(
+      ld({
+        "@graph": [
+          { "@type": "ProfilePage", mainEntity: { "@id": "#me" } },
+          { "@type": "Person", "@id": "#me", name: "Jane Doe" },
+        ],
+      }),
+    ),
+    [],
+  );
   assert.deepEqual(details(profile()), ["ProfilePage has no mainEntity"]);
   assert.deepEqual(details(profile({ "@type": "Person" })), ["ProfilePage mainEntity has no name"]);
   assert.deepEqual(details(profile({ "@id": "#me" })), ["ProfilePage mainEntity has no name"]);
@@ -513,7 +644,9 @@ test("json-ld-required-properties: ProfilePage and BreadcrumbList against Google
   assert.deepEqual(details(profile({ "@type": "Person" }), false), ["ProfilePage mainEntity has no name"]);
   // Other types, schema:-prefixed spellings and broken JSON.
   assert.deepEqual(details(ld({ "@type": "Article" })), []);
-  assert.deepEqual(details(ld({ "@type": "schema:BreadcrumbList", "schema:itemListElement": [books] })), ["BreadcrumbList has 1 ListItem, want 2 or more"]);
+  assert.deepEqual(details(ld({ "@type": "schema:BreadcrumbList", "schema:itemListElement": [books] })), [
+    "BreadcrumbList has 1 ListItem, want 2 or more",
+  ]);
   assert.deepEqual(details('<script type="application/ld+json">{"@type": "ProfilePage",}</script>'), []);
 });
 
@@ -530,7 +663,8 @@ test("href-missing: fixable unless an id or a data-* attribute marks a script ho
 
 test("input-number-maxlength-size: fixable unless maxlength is present", async () => {
   // input.maxLength reflects maxlength on every type, so scripts cap number inputs with it.
-  const on = (attrs: string) => fixableOn("attr/input-number-maxlength-size", `<input type="number" ${attrs}>`, "input");
+  const on = (attrs: string) =>
+    fixableOn("attr/input-number-maxlength-size", `<input type="number" ${attrs}>`, "input");
   assert.equal(await on('size="4"'), true);
   assert.equal(await on('maxlength="3"'), false);
   assert.equal(await on('maxlength="3" size="4"'), false);
@@ -539,12 +673,18 @@ test("input-number-maxlength-size: fixable unless maxlength is present", async (
 test("script-async and script-defer: an empty script without src is a placeholder", async () => {
   // HTML does not mark it started, so when src arrives the attributes are read then.
   const matches = async (ruleId: string, html: string): Promise<boolean> => {
-    const { match } = (await import(`../packages/rules/logic/${ruleId}.ts`)) as { match: (el: ElementPort, c: RuleContext) => boolean };
+    const { match } = (await import(`../packages/rules/logic/${ruleId}.ts`)) as {
+      match: (el: ElementPort, c: RuleContext) => boolean;
+    };
     return match(portOf(html, "script"), ctx);
   };
   assert.equal(await matches("attr/script-async", "<script async></script>"), false);
   assert.equal(await matches("attr/script-async", '<script async data-src="/a.js"></script>'), false);
-  assert.equal(await matches("attr/script-async", "<script async> </script>"), true, "whitespace is text: HTML prepares it");
+  assert.equal(
+    await matches("attr/script-async", "<script async> </script>"),
+    true,
+    "whitespace is text: HTML prepares it",
+  );
   assert.equal(await matches("attr/script-async", "<script async>track()</script>"), true);
   assert.equal(await matches("attr/script-defer", "<script defer></script>"), false);
   assert.equal(await matches("attr/script-defer", '<script defer data-src="/jquery.js"></script>'), false);

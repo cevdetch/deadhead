@@ -31,16 +31,13 @@ import { RULES as loaded } from "../rules/registry.gen.ts";
 import { fromProgram } from "./adapter.ts";
 import { createCompiledCache } from "./compiled-cache.ts";
 
-
 /**
  * A fix is offered only when the engine produced one. It is `null` for
  * `fix: { op: "none" }`, for every `detectability: "partial"` rule and for a
  * finding the rule's `fixable()` vetoes, so ESLint is never handed an edit the
  * CLI would refuse to make.
  */
-const fixDescriptor = (
-  fix: Finding["fix"],
-): { fix?: (fixer: Rule.RuleFixer) => Rule.Fix } =>
+const fixDescriptor = (fix: Finding["fix"]): { fix?: (fixer: Rule.RuleFixer) => Rule.Fix } =>
   fix === null
     ? {}
     : { fix: (fixer: Rule.RuleFixer) => fixer.replaceTextRange([fix.range[0], fix.range[1]], fix.text) };
@@ -62,11 +59,16 @@ let passes = 0;
 function findingsFor(run: FileRun, program: unknown, source: string): Map<string, Finding[]> {
   if (run.findings !== null) return run.findings;
   const key = [...run.requested].sort().join("\n");
-  const compiled = compiledBySet.getOrCreate(key, () => compile(loaded.filter(rule => run.requested.has(rule.meta.ruleId))));
+  const compiled = compiledBySet.getOrCreate(key, () =>
+    compile(loaded.filter((rule) => run.requested.has(rule.meta.ruleId))),
+  );
   passes++;
   const grouped = new Map<string, Finding[]>();
   const parsed = fromProgram(program, source);
-  for (const finding of runCompiled(compiled, parsed, { suppressions: parseSuppressions(parsed.comments), fix: true })) {
+  for (const finding of runCompiled(compiled, parsed, {
+    suppressions: parseSuppressions(parsed.comments),
+    fix: true,
+  })) {
     (grouped.get(finding.ruleId) ?? grouped.set(finding.ruleId, []).get(finding.ruleId)!).push(finding);
   }
   run.findings = grouped;
@@ -147,7 +149,6 @@ export const meta: { name: string; version: string; namespace: string } = {
 const levels = (list: DeadheadRule[]): Record<string, "error" | "warn"> =>
   Object.fromEntries(list.map((r) => [`deadhead/${r.meta.ruleId}`, r.meta.severity === "harmful" ? "error" : "warn"]));
 
-
 /** Test hook: engine passes so far. Not part of the public API. */
 export const __passes = (): number => passes;
 
@@ -168,7 +169,10 @@ const preset = (name: string, list: DeadheadRule[]): Linter.Config => ({
   rules: levels(list),
 });
 
-plugin.configs.recommended = preset("recommended", loaded.filter((r) => r.meta.severity !== "unnecessary"));
+plugin.configs.recommended = preset(
+  "recommended",
+  loaded.filter((r) => r.meta.severity !== "unnecessary"),
+);
 plugin.configs.all = preset("all", loaded);
 export const configs: Presets = plugin.configs;
 export default plugin;

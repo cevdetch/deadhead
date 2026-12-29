@@ -8,8 +8,11 @@ import { resultsText } from "../../lib/results.ts";
  * aggregates only, no domain names (corpus/README.md).
  */
 export async function getStaticPaths() {
-  const cited = [...new Set((await getPosts()).flatMap((post) => post.data.results === undefined ? [] : [post.data.results]))];
+  const cited = [
+    ...new Set((await getPosts()).flatMap((post) => (post.data.results === undefined ? [] : [post.data.results]))),
+  ];
   return cited.map((file) => ({ params: { file }, props: { text: resultsText(file) } }));
 }
 
-export const GET: APIRoute = ({ props }) => new Response(props["text"] as string, { headers: { "Content-Type": "application/json" } });
+export const GET: APIRoute = ({ props }) =>
+  new Response(props["text"] as string, { headers: { "Content-Type": "application/json" } });

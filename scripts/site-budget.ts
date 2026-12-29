@@ -113,7 +113,12 @@ const jsClosure = async (entry: string, seen = new Set<string>()): Promise<Set<s
   seen.add(entry);
   const text = await readFile(join(dist, entry), "utf8");
   for (const match of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["'`](\.\/[^"'`]+\.js)["'`]/g)) {
-    await jsClosure(join(dirname(entry), match[1] ?? "").split(sep).join("/"), seen);
+    await jsClosure(
+      join(dirname(entry), match[1] ?? "")
+        .split(sep)
+        .join("/"),
+      seen,
+    );
   }
   return seen;
 };

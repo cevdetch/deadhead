@@ -10,8 +10,11 @@ import { RULES } from "../rules/registry.gen.ts";
 import { applySettings, type RuleSetting } from "./config.ts";
 import { type LintOptions, lintFiles } from "./lint.ts";
 
-parentPort?.on("message", async (message: { files: string[]; settings: Record<string, RuleSetting>; options: LintOptions }) => {
-  const rules = applySettings(RULES, message.settings);
-  const { results } = await lintFiles(message.files, rules, message.options);
-  parentPort?.postMessage(results);
-});
+parentPort?.on(
+  "message",
+  async (message: { files: string[]; settings: Record<string, RuleSetting>; options: LintOptions }) => {
+    const rules = applySettings(RULES, message.settings);
+    const { results } = await lintFiles(message.files, rules, message.options);
+    parentPort?.postMessage(results);
+  },
+);

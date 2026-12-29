@@ -30,10 +30,7 @@ const fullTitle = pageTitle(title);
 // puts `.html` in every canonical — a URL Cloudflare 308s away from — and no nav
 // link ever matches the current page. Only the root index is special-cased, so
 // a ruleId that happens to end in `index` still maps to its own page.
-const path =
-  Astro.url.pathname === "/index.html"
-    ? "/"
-    : Astro.url.pathname.replace(/\.html$/, "");
+const path = Astro.url.pathname === "/index.html" ? "/" : Astro.url.pathname.replace(/\.html$/, "");
 const canonical = new URL(path, Astro.site);
 const ogImage = new URL(ogImagePath(path), Astro.site);
 
@@ -82,47 +79,54 @@ const nav = [
         <meta property="og:image" content={ogImage} />
         <meta name="twitter:card" content="summary_large_image" />
         {ogType === "article" && publishedTime && (
-          <meta
-            property="article:published_time"
-            content={publishedTime.toISOString()}
-          />
+          <meta property="article:published_time" content={publishedTime.toISOString()} />
         )}
         {ogType === "article" && modifiedTime && (
-          <meta
-            property="article:modified_time"
-            content={modifiedTime.toISOString()}
-          />
+          <meta property="article:modified_time" content={modifiedTime.toISOString()} />
         )}
       </>
     )}
-    {jsonLd && (
-      <script
-        type="application/ld+json"
-        is:inline
-        set:html={serializeJsonLd(jsonLd)}
-      />
-    )}
+    {jsonLd && <script type="application/ld+json" is:inline set:html={serializeJsonLd(jsonLd)} />}
     <slot name="head" />
   </head>
   <body>
-    <a class="skip" href="#main">Skip to content</a>
+    <a class="skip" href="#main">
+      Skip to content
+    </a>
     <header>
-      <a href="/" aria-current={path === "/" ? "page" : undefined}><img src="/logo.svg" alt="" width="20" height="20" />deadhead</a>
+      <a href="/" aria-current={path === "/" ? "page" : undefined}>
+        <img src="/logo.svg" alt="" width="20" height="20" />
+        deadhead
+      </a>
       <nav aria-label="Primary">
         {nav.map((item) => {
           const internal = item.href.startsWith("/");
           // "page" only for the page itself; "true" for its section (a rule under /rules).
-          const current = !internal ? undefined : path === item.href ? "page" : path.startsWith(`${item.href}/`) ? "true" : undefined;
-          return <a href={item.href} aria-current={current} rel={internal ? undefined : "external"}>{item.label}</a>;
+          const current = !internal
+            ? undefined
+            : path === item.href
+              ? "page"
+              : path.startsWith(`${item.href}/`)
+                ? "true"
+                : undefined;
+          return (
+            <a href={item.href} aria-current={current} rel={internal ? undefined : "external"}>
+              {item.label}
+            </a>
+          );
         })}
       </nav>
     </header>
-    <main id="main"><slot /></main>
+    <main id="main">
+      <slot />
+    </main>
     <footer>
       <p>
         By <a href={AUTHOR.url}>{AUTHOR.name}</a>. Source on <a href={REPO}>GitHub</a>; rules live in{" "}
-        <a href={`${REPO}/tree/main/content/rules`}><code>content/rules/</code></a>. MIT licensed.
-        Favicon set built with <a href="https://favseed.cevdet.ch/">favseed</a>.
+        <a href={`${REPO}/tree/main/content/rules`}>
+          <code>content/rules/</code>
+        </a>
+        . MIT licensed. Favicon set built with <a href="https://favseed.cevdet.ch/">favseed</a>.
       </p>
     </footer>
   </body>

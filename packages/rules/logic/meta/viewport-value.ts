@@ -32,9 +32,7 @@ const VALID_KEYS = new Set([
  * still matter here when they name an unknown key (`minimal-ui` alone) or when
  * a known key appears only bare (`width` alone, with no value anywhere).
  */
-const parseViewport = (
-  content: string,
-): { pairs: Map<string, string>; bare: Set<string> } => {
+const parseViewport = (content: string): { pairs: Map<string, string>; bare: Set<string> } => {
   const pairs = new Map<string, string>();
   const bare = new Set<string>();
   const folded = content.replace(new RegExp(`[${WHITESPACE}]*=[${WHITESPACE}]*`, "g"), "=");
@@ -70,7 +68,8 @@ const isValidLength = (value: string, keyword: string): boolean => {
  * `findBooleanValue`). Whether it blocks zoom is `meta/viewport-user-scalable`'s call.
  */
 const isSwitch = (value: string): boolean =>
-  ["yes", "no", "device-width", "device-height"].includes(value.toLowerCase()) || Number.isNaN(strictNumber(value)) === false;
+  ["yes", "no", "device-width", "device-height"].includes(value.toLowerCase()) ||
+  Number.isNaN(strictNumber(value)) === false;
 
 /** A number from 0.0 to 10.0 with no trailing junk. */
 const isValidScale = (value: string): boolean => {
@@ -135,11 +134,7 @@ export const match: MatchFn = (element) => {
   const interactiveWidget = pairs.get("interactive-widget");
   if (interactiveWidget !== undefined) {
     const keyword = interactiveWidget.toLowerCase();
-    if (
-      keyword !== "resizes-visual" &&
-      keyword !== "resizes-content" &&
-      keyword !== "overlays-content"
-    ) {
+    if (keyword !== "resizes-visual" && keyword !== "resizes-content" && keyword !== "overlays-content") {
       return true;
     }
   }

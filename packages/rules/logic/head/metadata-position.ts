@@ -51,7 +51,10 @@ export const check: CheckFn = (doc, ctx) => {
     const parent = link.parent();
     if (parent === null || insideTemplate(link)) return [];
     if (parent.tag === "head") {
-      const ender = parent.children().slice(0, link.index()).find((el: ElementPort) => !HEAD_CONTENT.has(el.tag));
+      const ender = parent
+        .children()
+        .slice(0, link.index())
+        .find((el: ElementPort) => !HEAD_CONTENT.has(el.tag));
       return ender === undefined ? [] : [ctx.report(link, { detail: `after <${ender.tag}>` })];
     }
     // Port objects need not be the same instance twice, so the body's first

@@ -29,9 +29,21 @@ test("the browser registry omits documentation fields and retains full finding m
 });
 
 test("the playground checks stable input once", async () => {
-  const keywords = (await loadRules()).find(rule => rule.meta.ruleId === "meta/keywords")!;
+  const keywords = (await loadRules()).find((rule) => rule.meta.ruleId === "meta/keywords")!;
   let calls = 0;
-  const active = compileForRun([{ ...keywords, meta: { ...keywords.meta, match: "logic" }, match: () => { calls++; return false; } }], {});
+  const active = compileForRun(
+    [
+      {
+        ...keywords,
+        meta: { ...keywords.meta, match: "logic" },
+        match: () => {
+          calls++;
+          return false;
+        },
+      },
+    ],
+    {},
+  );
   lintHtml('<head><meta name="keywords" content="x"></head>', active);
   assert.equal(calls, 1);
 });
@@ -89,7 +101,8 @@ test("lintHtml: an empty paste has nothing to report and nothing to fix", () => 
 });
 
 test("lintHtml: the demo leaves its two manual findings after three automatic fixes", () => {
-  const html = '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
+  const html =
+    '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta http-equiv="X-UA-Compatible" content="IE=edge">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">' +
     '<title>Example</title><meta name="keywords" content="html, head, linter">' +
@@ -101,9 +114,10 @@ test("lintHtml: the demo leaves its two manual findings after three automatic fi
   assert.equal(result.remaining, 2);
   assert.match(result.output, /X-UA-Compatible/);
   assert.match(result.output, /user-scalable=no/);
-  assert.deepEqual(lintHtml(result.output, runtime).findings.map(finding => finding.ruleId), [
-    "meta/http-equiv-x-ua-compatible", "meta/viewport-user-scalable",
-  ]);
+  assert.deepEqual(
+    lintHtml(result.output, runtime).findings.map((finding) => finding.ruleId),
+    ["meta/http-equiv-x-ua-compatible", "meta/viewport-user-scalable"],
+  );
 });
 
 test("share: HTML survives the round trip through the fragment, Unicode included", async () => {

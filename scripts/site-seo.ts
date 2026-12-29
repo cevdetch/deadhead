@@ -106,7 +106,9 @@ for (const [path, nodes] of nodesByPage) {
       if (value === undefined) continue;
       for (const credit of Array.isArray(value) ? value : [value]) {
         if (!isDeepStrictEqual(credit, PERSON)) {
-          problems.push(`${path}: ${String(node["@type"])} ${key} is not the shared person reference: ${JSON.stringify(credit)}`);
+          problems.push(
+            `${path}: ${String(node["@type"])} ${key} is not the shared person reference: ${JSON.stringify(credit)}`,
+          );
         }
       }
     }
@@ -129,14 +131,18 @@ for (const { path } of pages.filter((p) => p.path.startsWith("rules/"))) {
   // Google's Rich Results Test flags a bare date as invalid and zoneless.
   for (const field of ["datePublished", "dateModified"] as const) {
     const value = article[field];
-    if (value !== undefined && !(typeof value === "string" && /^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:\d{2})$/.test(value))) {
+    if (
+      value !== undefined &&
+      !(typeof value === "string" && /^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:\d{2})$/.test(value))
+    ) {
       problems.push(`${path}: TechArticle ${field} is not a datetime with a time zone: ${String(value)}`);
     }
   }
   const cited = Array.isArray(article["citation"]) ? article["citation"].length : 0;
   if (cited < 2) problems.push(`${path}: TechArticle cites ${cited} sources, want 2 or more`);
   // The page shows a breadcrumb trail, so the markup carries it too.
-  if (!nodesByPage.get(path)?.some((n) => n["@type"] === "BreadcrumbList")) problems.push(`${path}: no JSON-LD BreadcrumbList node`);
+  if (!nodesByPage.get(path)?.some((n) => n["@type"] === "BreadcrumbList"))
+    problems.push(`${path}: no JSON-LD BreadcrumbList node`);
 }
 
 // Blog posts are BlogPostings with the same article fields and an author.
@@ -151,7 +157,10 @@ for (const { path } of pages.filter((p) => /^blog\/[^/]+\.html$/.test(p.path))) 
   }
   for (const field of ["datePublished", "dateModified"] as const) {
     const value = post[field];
-    if (value !== undefined && !(typeof value === "string" && /^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:\d{2})$/.test(value))) {
+    if (
+      value !== undefined &&
+      !(typeof value === "string" && /^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:\d{2})$/.test(value))
+    ) {
       problems.push(`${path}: BlogPosting ${field} is not a datetime with a time zone: ${String(value)}`);
     }
   }

@@ -20,11 +20,14 @@ test("a baseline with non-object entries reports a clear error, not a TypeError"
   await inTempDir(async (dir) => {
     const path = join(dir, "base.json");
     await writeFile(path, JSON.stringify({ version: 1, entries: { "a.html": 3 } }));
-    await assert.rejects(() => readBaseline(path), (err: unknown) => {
-      assert.ok(err instanceof BaselineError);
-      assert.match((err as Error).message, /must map ruleIds to counts/);
-      return true;
-    });
+    await assert.rejects(
+      () => readBaseline(path),
+      (err: unknown) => {
+        assert.ok(err instanceof BaselineError);
+        assert.match((err as Error).message, /must map ruleIds to counts/);
+        return true;
+      },
+    );
   });
 });
 

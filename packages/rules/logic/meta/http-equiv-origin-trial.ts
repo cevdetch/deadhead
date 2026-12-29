@@ -20,13 +20,20 @@ const decode = (token: string): Trial | null => {
   }
   const version = bytes.charCodeAt(0);
   if ((version !== 2 && version !== 3) || bytes.length < 69) return null;
-  const length = ((bytes.charCodeAt(65) << 24) | (bytes.charCodeAt(66) << 16) | (bytes.charCodeAt(67) << 8) | bytes.charCodeAt(68)) >>> 0;
+  const length =
+    ((bytes.charCodeAt(65) << 24) |
+      (bytes.charCodeAt(66) << 16) |
+      (bytes.charCodeAt(67) << 8) |
+      bytes.charCodeAt(68)) >>>
+    0;
   if (length !== bytes.length - 69) return null;
   try {
     const payload: unknown = JSON.parse(bytes.slice(69));
     if (typeof payload !== "object" || payload === null) return null;
     const { feature, expiry } = payload as Record<string, unknown>;
-    return typeof expiry === "number" && expiry > 0 ? { feature: typeof feature === "string" ? feature : "trial", expiry } : null;
+    return typeof expiry === "number" && expiry > 0
+      ? { feature: typeof feature === "string" ? feature : "trial", expiry }
+      : null;
   } catch {
     return null;
   }
@@ -41,7 +48,10 @@ const decode = (token: string): Trial | null => {
 export const check: CheckFn = (doc, ctx) =>
   doc.querySelectorAll('meta[http-equiv*="origin-trial" i]').flatMap((element) => {
     if (stripAsciiWhitespace(element.attr("http-equiv") ?? "").toLowerCase() !== "origin-trial") return [];
-    const tokens = (element.attr("content") ?? "").split(",").map(stripAsciiWhitespace).filter((token) => token !== "");
+    const tokens = (element.attr("content") ?? "")
+      .split(",")
+      .map(stripAsciiWhitespace)
+      .filter((token) => token !== "");
     const trials = tokens.map(decode);
     const now = Date.now() / 1000;
     if (trials.length === 0 || !trials.every((trial) => trial !== null && trial.expiry <= now)) return [];

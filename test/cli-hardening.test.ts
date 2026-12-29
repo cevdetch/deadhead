@@ -10,19 +10,27 @@ import { lintFiles, lintFilesParallel } from "../packages/cli/lint.ts";
 import { loadRules } from "../packages/rules/load.ts";
 
 const BIN = new URL("../packages/cli/bin/deadhead.ts", import.meta.url);
-const CLEAN = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Page</title></head><body></body></html>\n';
+const CLEAN =
+  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Page</title></head><body></body></html>\n';
 const DIRTY = CLEAN.replace("</head>", '<meta name="keywords" content="example"></head>');
 
 async function sandbox(run: (dir: string, file: string) => Promise<void>): Promise<void> {
   const dir = await mkdtemp(join(tmpdir(), "dh-cli-hardening-"));
   const file = join(dir, "page.html");
-  try { await writeFile(file, DIRTY); await run(dir, file); }
-  finally { await rm(dir, { recursive: true, force: true }); }
+  try {
+    await writeFile(file, DIRTY);
+    await run(dir, file);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 }
 
-const cli = (cwd: string, ...args: string[]) => spawnSync(process.execPath, [BIN.pathname, ...args], {
-  cwd, encoding: "utf8", timeout: 10_000,
-});
+const cli = (cwd: string, ...args: string[]) =>
+  spawnSync(process.execPath, [BIN.pathname, ...args], {
+    cwd,
+    encoding: "utf8",
+    timeout: 10_000,
+  });
 
 test("JSON and SARIF remain parseable when --fix writes a file", async () => {
   await sandbox(async (dir, file) => {
@@ -40,9 +48,7 @@ test("JSON and SARIF remain parseable when --fix writes a file", async () => {
 test("invalid baseline invocations fail before --fix changes source", async () => {
   await sandbox(async (dir, file) => {
     await writeFile(join(dir, "bad.json"), '{"version":1,"entries":[]}');
-    for (const args of [
-      ["--update-baseline"], ["--baseline=missing.json"], ["--baseline=bad.json"],
-    ]) {
+    for (const args of [["--update-baseline"], ["--baseline=missing.json"], ["--baseline=bad.json"]]) {
       const result = cli(dir, "--fix", ...args, file);
       assert.equal(result.status, 2, args.join(" "));
       assert.match(result.stderr, /baseline/);
@@ -65,7 +71,11 @@ test("inherited object names are invalid reporter names", async () => {
 
 test("baseline entries are records and counts are safe integers", async () => {
   await sandbox(async (dir) => {
-    for (const entries of [[], { "page.html": [] }, { "page.html": { "meta/keywords": Number.MAX_SAFE_INTEGER + 1 } }]) {
+    for (const entries of [
+      [],
+      { "page.html": [] },
+      { "page.html": { "meta/keywords": Number.MAX_SAFE_INTEGER + 1 } },
+    ]) {
       const file = join(dir, "baseline.json");
       await writeFile(file, JSON.stringify({ version: 1, entries }));
       await assert.rejects(readBaseline(file), /baseline|map ruleIds|integer/);
@@ -89,7 +99,10 @@ test("large worker requests remain bounded and preserve the serial report", asyn
     const second = join(dir, "other.html");
     await writeFile(second, CLEAN);
     const files = [first, second];
-    assert.deepEqual(await lintFilesParallel(files, {}, {}, Number.MAX_SAFE_INTEGER), await lintFiles(files, await loadRules()));
+    assert.deepEqual(
+      await lintFilesParallel(files, {}, {}, Number.MAX_SAFE_INTEGER),
+      await lintFiles(files, await loadRules()),
+    );
     await assert.rejects(lintFilesParallel([], {}, {}, 0), /positive safe integer/);
   });
 });

@@ -6,7 +6,8 @@ export type CompiledCache = {
 
 /** Process-lifetime subsets, with least-recently-used eviction. */
 export function createCompiledCache(limit = 128): CompiledCache {
-  if (!Number.isSafeInteger(limit) || limit < 1) throw new RangeError("compiled cache limit must be a positive safe integer");
+  if (!Number.isSafeInteger(limit) || limit < 1)
+    throw new RangeError("compiled cache limit must be a positive safe integer");
   const entries = new Map<string, CompiledRules>();
   return {
     getOrCreate(key, create) {

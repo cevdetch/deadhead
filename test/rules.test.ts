@@ -33,8 +33,14 @@ test("every tag groups at least two rules", () => {
 
 test("a tag carried by a single rule is reported at that rule", () => {
   const base = rules[0]!;
-  const one: LoadedRule = { file: "content/rules/meta/a.md", meta: { ...base.meta, ruleId: "meta/a", tags: ["forms", "mozilla"] } };
-  const two: LoadedRule = { file: "content/rules/meta/b.md", meta: { ...base.meta, ruleId: "meta/b", tags: ["forms"] } };
+  const one: LoadedRule = {
+    file: "content/rules/meta/a.md",
+    meta: { ...base.meta, ruleId: "meta/a", tags: ["forms", "mozilla"] },
+  };
+  const two: LoadedRule = {
+    file: "content/rules/meta/b.md",
+    meta: { ...base.meta, ruleId: "meta/b", tags: ["forms"] },
+  };
   const found = checkTagUsage([one, two]);
   assert.equal(found.length, 1);
   assert.equal(found[0]!.file, "content/rules/meta/a.md");
@@ -291,7 +297,10 @@ test("a remove-tokens rule's module may veto fixes but not decide findings", asy
     assert.equal(format(await checkLogicModules([rule], dir)), "");
   });
   await withLogicDir({ "meta/example.ts": "export const match = () => true;\n" }, async (dir) => {
-    assert.match(format(await checkLogicModules([rule], dir)), /^packages\/rules\/logic\/meta\/example\.ts:1:14 {2}`remove-tokens` cannot pair with match\(\)/);
+    assert.match(
+      format(await checkLogicModules([rule], dir)),
+      /^packages\/rules\/logic\/meta\/example\.ts:1:14 {2}`remove-tokens` cannot pair with match\(\)/,
+    );
   });
 });
 
@@ -304,7 +313,10 @@ test("a remove-attributes rule's module may veto fixes but not decide findings",
     assert.equal(format(await checkLogicModules([rule], dir)), "");
   });
   await withLogicDir({ "meta/example.ts": "export const match = () => true;\n" }, async (dir) => {
-    assert.match(format(await checkLogicModules([rule], dir)), /^packages\/rules\/logic\/meta\/example\.ts:1:14 {2}`remove-attributes` cannot pair with match\(\)/);
+    assert.match(
+      format(await checkLogicModules([rule], dir)),
+      /^packages\/rules\/logic\/meta\/example\.ts:1:14 {2}`remove-attributes` cannot pair with match\(\)/,
+    );
   });
 });
 
@@ -353,12 +365,15 @@ test("checkLibModules matches complete JavaScript identifiers including dollar s
   const logic = join(dir, "logic", "meta");
   await mkdir(lib, { recursive: true });
   await mkdir(logic, { recursive: true });
-  await writeFile(join(lib, "x.ts"), "export const $leading = 1;\nexport const trailing$ = 2;\nexport const leading = 3;\nexport const trailing = 4;\n");
+  await writeFile(
+    join(lib, "x.ts"),
+    "export const $leading = 1;\nexport const trailing$ = 2;\nexport const leading = 3;\nexport const trailing = 4;\n",
+  );
   await writeFile(join(logic, "a.ts"), 'import { $leading, trailing$ } from "../../lib/x.ts";\n');
-  assert.deepEqual((await checkLibModules(lib, join(dir, "logic"))).map((d) => d.message), [
-    "`leading` is exported but no logic module imports it",
-    "`trailing` is exported but no logic module imports it",
-  ]);
+  assert.deepEqual(
+    (await checkLibModules(lib, join(dir, "logic"))).map((d) => d.message),
+    ["`leading` is exported but no logic module imports it", "`trailing` is exported but no logic module imports it"],
+  );
 });
 
 test("checkLibModules treats module filenames literally", async (t) => {
@@ -373,7 +388,10 @@ test("checkLibModules treats module filenames literally", async (t) => {
   await writeFile(join(logic, "a.ts"), 'import { value } from "../../lib/xXts";\n');
   assert.equal((await checkLibModules(lib, join(dir, "logic"))).length, 1);
   await writeFile(join(lib, "x+.ts"), "export const extra = 2;\n");
-  await writeFile(join(logic, "a.ts"), 'import { value } from "../../lib/x.ts";\nimport { extra } from "../../lib/x+.ts";\n');
+  await writeFile(
+    join(logic, "a.ts"),
+    'import { value } from "../../lib/x.ts";\nimport { extra } from "../../lib/x+.ts";\n',
+  );
   assert.deepEqual(await checkLibModules(lib, join(dir, "logic")), []);
 });
 
@@ -381,19 +399,28 @@ test("lib/json-ld someNode walks an array too long to spread into arguments", as
   const { someNode } = await import("../packages/rules/lib/json-ld.ts");
   const huge: unknown[] = Array.from({ length: 500_000 }, () => 0);
   huge.push({ "@type": "Thing" });
-  assert.equal(someNode(huge, (node) => node["@type"] === "Thing"), true);
+  assert.equal(
+    someNode(huge, (node) => node["@type"] === "Thing"),
+    true,
+  );
   const wide = Object.fromEntries(Array.from({ length: 500_000 }, (_, i) => [`k${i}`, i]));
-  assert.equal(someNode(wide, (node) => node["@type"] === "Thing"), false);
+  assert.equal(
+    someNode(wide, (node) => node["@type"] === "Thing"),
+    false,
+  );
 });
 
 test("lib/csp hasDirective reads the first token of each directive, lowercased", async () => {
   const { hasDirective } = await import("../packages/rules/lib/csp.ts");
   const { parseHtml } = await import("../packages/cli/adapter.ts");
   const content = " default-src 'self' ;REPORT-URI /r; ; img-src https://x/navigate-to/";
-  const meta = parseHtml(`<meta http-equiv=" Content-Security-Policy " content="${content}">`).doc.querySelector("meta");
+  const meta = parseHtml(`<meta http-equiv=" Content-Security-Policy " content="${content}">`).doc.querySelector(
+    "meta",
+  );
   assert.ok(meta);
   for (const name of ["default-src", "report-uri", "img-src"]) assert.equal(hasDirective(meta, name), true, name);
-  for (const name of ["navigate-to", "self", "r", "https://x/navigate-to/"]) assert.equal(hasDirective(meta, name), false, name);
+  for (const name of ["navigate-to", "self", "r", "https://x/navigate-to/"])
+    assert.equal(hasDirective(meta, name), false, name);
   const other = parseHtml(`<meta http-equiv="refresh" content="report-uri /r">`).doc.querySelector("meta");
   assert.ok(other);
   assert.equal(hasDirective(other, "report-uri"), false);

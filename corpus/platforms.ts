@@ -42,6 +42,8 @@ function generators(html: string): string[] {
 export function detectPlatforms(html: string): string[] {
   const generator = generators(html);
   return PLATFORMS.filter(
-    (p) => (p.generator !== undefined && generator.some((g) => p.generator?.test(g))) || p.markup.some((re) => re.test(html)),
+    (p) =>
+      (p.generator !== undefined && generator.some((g) => p.generator?.test(g))) ||
+      p.markup.some((re) => re.test(html)),
   ).map((p) => p.name);
 }

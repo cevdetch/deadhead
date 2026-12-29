@@ -61,7 +61,8 @@ export const check: CheckFn = (doc, ctx) => {
       }
       if (hasType(node, BREADCRUMB_LIST)) {
         const items = values(node, ITEM_LIST_ELEMENT).filter(isObject);
-        if (items.length < 2) problems.push(`BreadcrumbList has ${items.length} ListItem${items.length === 1 ? "" : "s"}, want 2 or more`);
+        if (items.length < 2)
+          problems.push(`BreadcrumbList has ${items.length} ListItem${items.length === 1 ? "" : "s"}, want 2 or more`);
         // The last of the trail is the highest position; array order when positions are not numbers.
         const positions = items.map((item) => Number(values(item, POSITION)[0]));
         const last = positions.every(Number.isFinite) ? positions.indexOf(Math.max(...positions)) : items.length - 1;
@@ -70,7 +71,8 @@ export const check: CheckFn = (doc, ctx) => {
           const targets = values(item, ITEM);
           if (!present(values(item, POSITION))) problems.push(`${label} has no position`);
           const own = values(item, NAME).some(hasText);
-          if (!own && !targets.some((target) => nameOf(target, NAME, named) !== false)) problems.push(`${label} has no name`);
+          if (!own && !targets.some((target) => nameOf(target, NAME, named) !== false))
+            problems.push(`${label} has no name`);
           if (index !== last && !present(targets)) problems.push(`${label} has no item`);
         });
       }

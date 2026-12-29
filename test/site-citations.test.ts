@@ -28,7 +28,8 @@ test("resourceUrls returns nothing without a Resources section", () => {
 });
 
 test("resourceUrls keeps balanced parentheses inside a URL", () => {
-  const md = "## Resources\n\n- [Microsoft](https://learn.microsoft.com/en-us/previous-versions/cc304073(v=vs.85)): archived.\n- [MDN](https://developer.mozilla.org/x)\n";
+  const md =
+    "## Resources\n\n- [Microsoft](https://learn.microsoft.com/en-us/previous-versions/cc304073(v=vs.85)): archived.\n- [MDN](https://developer.mozilla.org/x)\n";
   assert.deepEqual(resourceUrls(md), [
     "https://learn.microsoft.com/en-us/previous-versions/cc304073(v=vs.85)",
     "https://developer.mozilla.org/x",

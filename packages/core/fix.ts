@@ -142,11 +142,7 @@ const META_KEYS = ["name", "property", "http-equiv", "itemprop", "charset"] as c
  * - `remove-element` on a `<meta>` carrying more than one of `META_KEYS`:
  *   removing it would take a live key along with the dead one.
  */
-export function computeFix(
-  meta: RuntimeRuleMeta,
-  element: ElementPort,
-  source: string | null,
-): Fix | null {
+export function computeFix(meta: RuntimeRuleMeta, element: ElementPort, source: string | null): Fix | null {
   if (meta.fix.op === "none") return null;
   // "Possible" findings are reported and never autofixed.
   if (meta.detectability === "partial") return null;
@@ -232,7 +228,7 @@ export function computeFix(
   const value = source.slice(valueRange[0], valueRange[1]);
   if (value.replace(/\r\n?/g, "\n") !== element.attr(attr)) return null;
   const wanted = asciiLower(token);
-  const pruned = pruneTokens(value, part => asciiLower(part) === wanted);
+  const pruned = pruneTokens(value, (part) => asciiLower(part) === wanted);
 
   // Nothing changed: the token was not actually there.
   if (pruned === null) return null;

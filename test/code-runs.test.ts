@@ -8,7 +8,7 @@ test("codeRuns: markup in advice text sits at odd indices, prose at even ones", 
     '<img src="/hero.jpg" fetchpriority="high">',
     ".",
   ]);
-  assert.deepEqual(codeRuns("Use <title> and <meta name=\"description\">."), [
+  assert.deepEqual(codeRuns('Use <title> and <meta name="description">.'), [
     "Use ",
     "<title>",
     " and ",
@@ -19,7 +19,9 @@ test("codeRuns: markup in advice text sits at odd indices, prose at even ones", 
 
 test("codeRuns: prose without markup is one run, and a lone < is prose", () => {
   assert.deepEqual(codeRuns("Delete it."), ["Delete it."]);
-  assert.deepEqual(codeRuns("Keep maximum-scale at 2 or more, never < 2."), ["Keep maximum-scale at 2 or more, never < 2."]);
+  assert.deepEqual(codeRuns("Keep maximum-scale at 2 or more, never < 2."), [
+    "Keep maximum-scale at 2 or more, never < 2.",
+  ]);
 });
 
 test("codeRuns: joined back, the runs are the original text", () => {

@@ -7,9 +7,8 @@ import { ruleMarkdown } from "../lib/rule-markdown.ts";
 
 export const GET: APIRoute = async ({ site }) => {
   const rules = (await getCollection("rules")).sort((a, b) => a.data.ruleId.localeCompare(b.data.ruleId));
-  const parts = rules.map((rule) =>
-    ruleMarkdown(toRuleDoc(rule), new URL(`/rules/${rule.data.ruleId}`, site).href),
-  );
-  const head = "# deadhead: every rule\n\n> The full text of every deadhead rule, one after another. Each starts with its own H1.\n\n";
+  const parts = rules.map((rule) => ruleMarkdown(toRuleDoc(rule), new URL(`/rules/${rule.data.ruleId}`, site).href));
+  const head =
+    "# deadhead: every rule\n\n> The full text of every deadhead rule, one after another. Each starts with its own H1.\n\n";
   return new Response(head + parts.join("\n---\n\n"), { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 };

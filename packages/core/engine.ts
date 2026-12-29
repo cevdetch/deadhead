@@ -12,16 +12,7 @@ import { computeFix } from "./fix.ts";
 import { type Compound, leadingTag, matches, parseSelector } from "./selector.ts";
 import { NO_SUPPRESSIONS, type Suppressions } from "./suppressions.ts";
 import { walk } from "./walker.ts";
-import type {
-  CheckFn,
-  DoctypePort,
-  ElementPort,
-  Finding,
-  FixableFn,
-  MatchFn,
-  Parsed,
-  RuleContext,
-} from "./types.ts";
+import type { CheckFn, DoctypePort, ElementPort, Finding, FixableFn, MatchFn, Parsed, RuleContext } from "./types.ts";
 import { type RuleMeta, type RuntimeRuleMeta, ruleUrl } from "./vocabulary.ts";
 
 /** A rule as the engine consumes it: metadata plus whatever code it needs. */
@@ -112,16 +103,29 @@ function doctypeText(doctype: DoctypePort): string {
  */
 function snippet(element: ElementPort | DoctypePort, source: string | null): string {
   const range = element.range();
-  const parts = source !== null && range !== null ? [source.slice(range[0], range[1])] :
-    isDoctype(element) ? [doctypeText(element)] :
-    [`<${element.tag}`, ...element.attrNames().flatMap(name => [` ${name}="`, element.attr(name) ?? "", '"']), ">"];
+  const parts =
+    source !== null && range !== null
+      ? [source.slice(range[0], range[1])]
+      : isDoctype(element)
+        ? [doctypeText(element)]
+        : [
+            `<${element.tag}`,
+            ...element.attrNames().flatMap((name) => [` ${name}="`, element.attr(name) ?? "", '"']),
+            ">",
+          ];
   let text = "";
   let space = false;
   for (const part of parts) {
     for (let i = 0; i < part.length; i++) {
       const char = part[i]!;
-      if (/\s/.test(char)) { space = text !== ""; continue; }
-      if (space) { text += " "; space = false; }
+      if (/\s/.test(char)) {
+        space = text !== "";
+        continue;
+      }
+      if (space) {
+        text += " ";
+        space = false;
+      }
       text += char;
       if (text.length > MAX_SNIPPET) return `${text.slice(0, MAX_SNIPPET - 1)}…`;
     }
@@ -129,7 +133,12 @@ function snippet(element: ElementPort | DoctypePort, source: string | null): str
   return text;
 }
 
-function contextFor(rule: Rule, source: string | null, fix: boolean, snippets: WeakMap<ElementPort | DoctypePort, string>): RuleContext {
+function contextFor(
+  rule: Rule,
+  source: string | null,
+  fix: boolean,
+  snippets: WeakMap<ElementPort | DoctypePort, string>,
+): RuleContext {
   const { meta } = rule;
   const url = ruleUrl(meta.ruleId);
   return {
@@ -227,7 +236,7 @@ export function compile(rules: Rule[]): CompiledRules {
     if (loose.length > 0) wildcard.push({ rule: compiled, compounds: loose });
   });
 
-  return { byTag, byAttr, wildcard, documents, visitBody, ruleIds: new Set(rules.map(rule => rule.meta.ruleId)) };
+  return { byTag, byAttr, wildcard, documents, visitBody, ruleIds: new Set(rules.map((rule) => rule.meta.ruleId)) };
 }
 
 export function runCompiled(compiled: CompiledRules, parsed: Parsed, options: RunOptions = {}): Finding[] {
@@ -242,7 +251,8 @@ export function runCompiled(compiled: CompiledRules, parsed: Parsed, options: Ru
     if (!rule.check) {
       throw new Error(`${rule.meta.ruleId}: kind "document" requires a check() logic module`);
     }
-    for (const finding of rule.check(parsed.doc, contextFor(rule, parsed.source, fix, snippets))) findings.push(finding);
+    for (const finding of rule.check(parsed.doc, contextFor(rule, parsed.source, fix, snippets)))
+      findings.push(finding);
   }
 
   const contexts = new Map<string, RuleContext>();
@@ -344,8 +354,10 @@ function dedupe(findings: Finding[], suppressions: Suppressions): Finding[] {
   // by ruleId there would list a page's findings alphabetically instead of
   // top to bottom.
   // Source offset orders findings; line/column are the fallback and tie break.
-  return kept.sort((a, b) =>
-    (a.range?.[0] ?? Number.MAX_SAFE_INTEGER) - (b.range?.[0] ?? Number.MAX_SAFE_INTEGER) ||
-    (a.loc?.line ?? 0) - (b.loc?.line ?? 0) ||
-    (a.loc?.col ?? 0) - (b.loc?.col ?? 0));
+  return kept.sort(
+    (a, b) =>
+      (a.range?.[0] ?? Number.MAX_SAFE_INTEGER) - (b.range?.[0] ?? Number.MAX_SAFE_INTEGER) ||
+      (a.loc?.line ?? 0) - (b.loc?.line ?? 0) ||
+      (a.loc?.col ?? 0) - (b.loc?.col ?? 0),
+  );
 }

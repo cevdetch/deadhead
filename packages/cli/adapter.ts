@@ -19,8 +19,7 @@ type P5Node = DefaultTreeAdapterTypes.ChildNode;
 type P5Parent = DefaultTreeAdapterTypes.ParentNode;
 type P5Doctype = DefaultTreeAdapterTypes.DocumentType;
 
-const isElement = (node: P5Node | P5Parent): node is P5Element =>
-  "tagName" in node && typeof node.tagName === "string";
+const isElement = (node: P5Node | P5Parent): node is P5Element => "tagName" in node && typeof node.tagName === "string";
 
 /**
  * parse5 parks a `<template>`'s parsed markup in a separate `content`
@@ -109,7 +108,7 @@ function makePorts(
         const parent = parents.get(node);
         return parent === undefined ? null : portFor(parent);
       },
-      children: () => children ??= (elementChildren.get(node) ?? []).map(portFor),
+      children: () => (children ??= (elementChildren.get(node) ?? []).map(portFor)),
       index: () => {
         const parent = parents.get(node);
         if (parent === undefined) return 0;

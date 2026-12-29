@@ -22,9 +22,7 @@ import plugin, { __passes, configs, rules as pluginRules } from "../../packages/
 const rules = await loadRules();
 const linter = new Linter();
 
-const allRules = Object.fromEntries(
-  rules.map((rule) => [`deadhead/${rule.meta.ruleId}`, "error" as const]),
-);
+const allRules = Object.fromEntries(rules.map((rule) => [`deadhead/${rule.meta.ruleId}`, "error" as const]));
 
 /**
  * ESLint's `Plugin` type is specialised for JavaScript ASTs — its `Node` is
@@ -43,22 +41,31 @@ const lint = (source: string, enabled: Record<string, "error"> = allRules) =>
   });
 
 test("rule-set churn preserves findings, fixes and one engine pass", () => {
-  const source = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>t</title><meta name="keywords" content="x"></head><body></body></html>';
+  const source =
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>t</title><meta name="keywords" content="x"></head><body></body></html>';
   const target = "deadhead/meta/keywords";
   const enabled: Record<string, "error"> = { [target]: "error" };
   const expected = lint(source, enabled);
   assert.equal(expected.length, 1);
-  const alternatives = Object.keys(allRules).filter(id => id !== target).slice(0, 8);
+  const alternatives = Object.keys(allRules)
+    .filter((id) => id !== target)
+    .slice(0, 8);
   assert.equal(alternatives.length, 8);
   for (let mask = 0; mask < 160; mask++) {
     const subset: Record<string, "error"> = { [target]: "error" };
-    alternatives.forEach((id, bit) => { if (mask & (1 << bit)) subset[id] = "error"; });
+    alternatives.forEach((id, bit) => {
+      if (mask & (1 << bit)) subset[id] = "error";
+    });
     lint(source, subset);
   }
   const before = __passes();
   assert.deepEqual(lint(source, enabled), expected);
   assert.equal(__passes() - before, 1);
-  const fixed = linter.verifyAndFix(source, { plugins: { deadhead: asPlugin }, languageOptions: { parser: htmlParser }, rules: enabled });
+  const fixed = linter.verifyAndFix(source, {
+    plugins: { deadhead: asPlugin },
+    languageOptions: { parser: htmlParser },
+    rules: enabled,
+  });
   assert.equal(fixed.fixed, true);
   assert.ok(!fixed.output.includes('name="keywords"'));
   assert.deepEqual(fixed.messages, []);
@@ -83,7 +90,9 @@ test("ESLint reports exactly what the CLI reports, at the same positions", async
     // ESLint merges each rule's messages by position; findings tied at one
     // position carry no order, so ties compare by rule id.
     const ordered = (rows: [string, number, number][]): string[] =>
-      rows.sort((a, b) => a[1] - b[1] || a[2] - b[2] || a[0].localeCompare(b[0])).map(([id, line, col]) => `${id}@${line}:${col}`);
+      rows
+        .sort((a, b) => a[1] - b[1] || a[2] - b[2] || a[0].localeCompare(b[0]))
+        .map(([id, line, col]) => `${id}@${line}:${col}`);
     const expected = ordered(findings.map((f) => [f.ruleId, f.loc?.line ?? 0, f.loc?.col ?? 0]));
     const actual = ordered(lint(source).map((m) => [(m.ruleId ?? "").replace(/^deadhead\//, ""), m.line, m.column]));
     assert.deepEqual(actual, expected, file);
@@ -123,10 +132,7 @@ test("suppression comments work through ESLint too", () => {
     comment +
     '<meta http-equiv="X-UA-Compatible" content="IE=edge"></head><body></body></html>';
   assert.equal(lint(markup("")).length, 1);
-  assert.equal(
-    lint(markup("\n<!-- deadhead-disable-next-line meta/http-equiv-x-ua-compatible -->\n")).length,
-    0,
-  );
+  assert.equal(lint(markup("\n<!-- deadhead-disable-next-line meta/http-equiv-x-ua-compatible -->\n")).length, 0);
   assert.equal(
     lint(markup("\n<!-- deadhead-disable-next-line\n     meta/http-equiv-x-ua-compatible -->\n")).length,
     0,
@@ -150,8 +156,7 @@ test("the shipped configs reference rules that exist", () => {
   }
   // `recommended` is the subset that is not merely dead weight.
   assert.ok(
-    Object.keys(configs.recommended.rules ?? {}).length <
-      Object.keys(configs.all.rules ?? {}).length,
+    Object.keys(configs.recommended.rules ?? {}).length < Object.keys(configs.all.rules ?? {}).length,
     "recommended should be narrower than all",
   );
 });
@@ -179,9 +184,7 @@ test("ESLint's autofix produces byte-identical output to the CLI's --fix", async
     // The CLI's loop: apply, re-analyse, repeat until nothing changes.
     let viaCli = source;
     for (let pass = 0; pass < 10; pass++) {
-      const fixes = run(rules, parseHtml(viaCli), { fix: true }).flatMap((f) =>
-        f.fix === null ? [] : [f.fix],
-      );
+      const fixes = run(rules, parseHtml(viaCli), { fix: true }).flatMap((f) => (f.fix === null ? [] : [f.fix]));
       if (fixes.length === 0) break;
       const applied = applyFixes(viaCli, fixes);
       if (applied.applied.length === 0 || applied.output === viaCli) break;
@@ -230,10 +233,19 @@ test("one engine pass per file, however many rules are on", async () => {
   const parser = await import("@html-eslint/parser");
   const eslint = new ESLint({
     overrideConfigFile: true,
-    overrideConfig: [{ files: ["**/*.html"], languageOptions: { parser }, plugins: { deadhead: plugin }, rules: configs.all.rules ?? {} }],
+    overrideConfig: [
+      {
+        files: ["**/*.html"],
+        languageOptions: { parser },
+        plugins: { deadhead: plugin },
+        rules: configs.all.rules ?? {},
+      },
+    ],
   });
   const before = __passes();
-  await eslint.lintText("<!doctype html><html><head><title>x</title></head><body></body></html>", { filePath: "a.html" });
+  await eslint.lintText("<!doctype html><html><head><title>x</title></head><body></body></html>", {
+    filePath: "a.html",
+  });
   assert.equal(__passes() - before, 1);
 });
 

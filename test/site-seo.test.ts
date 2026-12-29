@@ -18,13 +18,23 @@ export const HOME_DESCRIPTION =
 type Parts = { title?: string; description?: string; head?: string; body?: string };
 
 /** One page; by default valid for every check this suite knows. */
-const page = ({ title = "A page", description = "A synthetic page, described at a length the checks accept.", head = "", body = "<h1>A page</h1>" }: Parts = {}) =>
+const page = ({
+  title = "A page",
+  description = "A synthetic page, described at a length the checks accept.",
+  head = "",
+  body = "<h1>A page</h1>",
+}: Parts = {}) =>
   `<!doctype html><html lang="en"><head><title>${title}</title><meta name="description" content="${description}">${head}</head><body>${body}</body></html>`;
 
 const ld = (value: object) => `<script type="application/ld+json">${JSON.stringify(value)}</script>`;
 
 /** The credit every page carries, as `personReference()` writes it. */
-const PERSON = { "@type": "Person", "@id": "https://cevdet.ch/#person", name: "Cevdet Haran", url: "https://cevdet.ch/" };
+const PERSON = {
+  "@type": "Person",
+  "@id": "https://cevdet.ch/#person",
+  name: "Cevdet Haran",
+  url: "https://cevdet.ch/",
+};
 
 export const WEBSITE_LD = ld({
   "@context": "https://schema.org",
@@ -76,12 +86,18 @@ export const ARTICLE_LD = ld({
 
 /** The smallest dist that passes: a home page and one rule page. */
 const defaultPages = (): Record<string, string> => ({
-  "index.html": page({ title: "deadhead: lint the HTML head for dead and harmful markup", description: HOME_DESCRIPTION, head: WEBSITE_LD }),
+  "index.html": page({
+    title: "deadhead: lint the HTML head for dead and harmful markup",
+    description: HOME_DESCRIPTION,
+    head: WEBSITE_LD,
+  }),
   "rules/meta/a.html": page({ title: "Rule meta/a", head: ARTICLE_LD }),
-  "llms.txt": "# deadhead\n\n> A linter.\n\n## meta/\n\n- [meta/a](https://deadhead.cevdet.ch/rules/meta/a.md): a rule.\n",
+  "llms.txt":
+    "# deadhead\n\n> A linter.\n\n## meta/\n\n- [meta/a](https://deadhead.cevdet.ch/rules/meta/a.md): a rule.\n",
   "llms-full.txt": "# deadhead\n\n# Rule meta/a\n",
   "rules/meta/a.md": "# Rule meta/a\n\n> A synthetic rule.\n",
-  _headers: '/_astro/*\n  Cache-Control: public, max-age=31536000, immutable\n/rules/*.md\n  Link: <https://deadhead.cevdet.ch/rules/:splat>; rel="canonical"\n',
+  _headers:
+    '/_astro/*\n  Cache-Control: public, max-age=31536000, immutable\n/rules/*.md\n  Link: <https://deadhead.cevdet.ch/rules/:splat>; rel="canonical"\n',
 });
 
 async function runGate(pages: Record<string, string>): Promise<{ status: number | null; out: string }> {
@@ -123,7 +139,10 @@ test("skips a file with no head, such as a verification page", async () => {
 
 test("fails a home title or description holding < or >", async () => {
   const pages = defaultPages();
-  pages["index.html"] = page({ title: "deadhead: lint HTML &lt;head&gt;", description: HOME_DESCRIPTION.replace("the HTML head", "HTML &lt;head&gt;") });
+  pages["index.html"] = page({
+    title: "deadhead: lint HTML &lt;head&gt;",
+    description: HOME_DESCRIPTION.replace("the HTML head", "HTML &lt;head&gt;"),
+  });
   const { status, out } = await runGate(pages);
   assert.equal(status, 1);
   assert.match(out, /index\.html: title holds < or >/);
@@ -132,7 +151,10 @@ test("fails a home title or description holding < or >", async () => {
 
 test("fails a home description under 120 characters", async () => {
   const pages = defaultPages();
-  pages["index.html"] = page({ title: "deadhead", description: "A linter for the HTML head, with sources for every finding." });
+  pages["index.html"] = page({
+    title: "deadhead",
+    description: "A linter for the HTML head, with sources for every finding.",
+  });
   const { status, out } = await runGate(pages);
   assert.equal(status, 1);
   assert.match(out, /index\.html: description is 59 characters, want 120-160/);
@@ -151,7 +173,13 @@ test("fails a home page without a SoftwareSourceCode node", async () => {
   pages["index.html"] = page({
     title: "deadhead",
     description: HOME_DESCRIPTION,
-    head: ld({ "@context": "https://schema.org", "@type": "WebSite", name: "deadhead", url: "https://deadhead.cevdet.ch/", publisher: PERSON }),
+    head: ld({
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "deadhead",
+      url: "https://deadhead.cevdet.ch/",
+      publisher: PERSON,
+    }),
   });
   const { status, out } = await runGate(pages);
   assert.equal(status, 1);
@@ -165,7 +193,10 @@ test("fails a credit that is not the shared person reference", async () => {
     { "@id": "https://cevdet.ch/#person" },
   ]) {
     const pages = defaultPages();
-    pages["rules/meta/a.html"] = page({ title: "Rule meta/a", head: ARTICLE_LD.replace(JSON.stringify(PERSON), JSON.stringify(credit)) });
+    pages["rules/meta/a.html"] = page({
+      title: "Rule meta/a",
+      head: ARTICLE_LD.replace(JSON.stringify(PERSON), JSON.stringify(credit)),
+    });
     const { status, out } = await runGate(pages);
     assert.equal(status, 1);
     assert.match(out, /rules\/meta\/a\.html: TechArticle author is not the shared person reference/);
@@ -174,7 +205,10 @@ test("fails a credit that is not the shared person reference", async () => {
 
 test("fails a rule page without a BreadcrumbList", async () => {
   const pages = defaultPages();
-  pages["rules/meta/a.html"] = page({ title: "Rule meta/a", head: ARTICLE_LD.replace('"@type":"BreadcrumbList"', '"@type":"ItemList"') });
+  pages["rules/meta/a.html"] = page({
+    title: "Rule meta/a",
+    head: ARTICLE_LD.replace('"@type":"BreadcrumbList"', '"@type":"ItemList"'),
+  });
   const { status, out } = await runGate(pages);
   assert.equal(status, 1);
   assert.match(out, /rules\/meta\/a\.html: no JSON-LD BreadcrumbList node/);
@@ -190,7 +224,10 @@ test("fails a JSON-LD block that does not parse", async () => {
 
 test("fails a rule page whose TechArticle lacks a field", async () => {
   const pages = defaultPages();
-  pages["rules/meta/a.html"] = page({ title: "Rule meta/a", head: ARTICLE_LD.replace('"dateModified":"2026-09-29T00:00:00.000Z",', "") });
+  pages["rules/meta/a.html"] = page({
+    title: "Rule meta/a",
+    head: ARTICLE_LD.replace('"dateModified":"2026-09-29T00:00:00.000Z",', ""),
+  });
   const { status, out } = await runGate(pages);
   assert.equal(status, 1);
   assert.match(out, /rules\/meta\/a\.html: TechArticle lacks dateModified/);
@@ -198,7 +235,10 @@ test("fails a rule page whose TechArticle lacks a field", async () => {
 
 test("fails a rule page citing fewer than two sources", async () => {
   const pages = defaultPages();
-  pages["rules/meta/a.html"] = page({ title: "Rule meta/a", head: ARTICLE_LD.replace('"https://example.com/one",', "") });
+  pages["rules/meta/a.html"] = page({
+    title: "Rule meta/a",
+    head: ARTICLE_LD.replace('"https://example.com/one",', ""),
+  });
   const { status, out } = await runGate(pages);
   assert.equal(status, 1);
   assert.match(out, /rules\/meta\/a\.html: TechArticle cites 1 sources, want 2 or more/);
@@ -239,7 +279,10 @@ test("fails a dist without llms-full.txt", async () => {
 
 test("fails a TechArticle date without a time zone", async () => {
   const pages = defaultPages();
-  pages["rules/meta/a.html"] = page({ title: "Rule meta/a", head: ARTICLE_LD.replace("2026-09-29T00:00:00.000Z", "2026-09-29") });
+  pages["rules/meta/a.html"] = page({
+    title: "Rule meta/a",
+    head: ARTICLE_LD.replace("2026-09-29T00:00:00.000Z", "2026-09-29"),
+  });
   const { status, out } = await runGate(pages);
   assert.equal(status, 1);
   assert.match(out, /rules\/meta\/a\.html: TechArticle dateModified is not a datetime with a time zone: 2026-09-29/);
@@ -255,6 +298,9 @@ test("fails a _headers without the canonical Link for markdown copies", async ()
     pages["_headers"] = headers;
     const { status, out } = await runGate(pages);
     assert.equal(status, 1);
-    assert.match(out, /_headers: \/rules\/\*\.md lacks "Link: <https:\/\/deadhead\.cevdet\.ch\/rules\/:splat>; rel="canonical""/);
+    assert.match(
+      out,
+      /_headers: \/rules\/\*\.md lacks "Link: <https:\/\/deadhead\.cevdet\.ch\/rules\/:splat>; rel="canonical""/,
+    );
   }
 });

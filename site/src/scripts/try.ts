@@ -86,7 +86,13 @@ function render(view: LintView): void {
       advice.append(...codeRuns(finding.replacement).map((run, i) => (i % 2 === 1 ? el("code", run) : run)));
       advice.append(" ", el("small", finding.fixable ? "Automatic fix." : "Manual change."));
       if (finding.detail !== null) advice.append(el("br"), el("small", finding.detail));
-      item.append(heading, badge(finding.severity, `${finding.severity}${finding.possible ? ", possible" : ""}`), message, snippet, advice);
+      item.append(
+        heading,
+        badge(finding.severity, `${finding.severity}${finding.possible ? ", possible" : ""}`),
+        message,
+        snippet,
+        advice,
+      );
       list.append(item);
     }
     results.append(list);
@@ -113,7 +119,9 @@ const run = (): void => {
     if (input.value.trim() === "") reset("Nothing to check. Paste HTML or open a file.");
     else render(lintHtml(input.value, compiled));
   } catch (error) {
-    reset(`Could not check this HTML: ${error instanceof Error ? error.message.replace(/\.$/, "") : String(error)}. Try the CLI.`);
+    reset(
+      `Could not check this HTML: ${error instanceof Error ? error.message.replace(/\.$/, "") : String(error)}. Try the CLI.`,
+    );
   }
 };
 
@@ -149,12 +157,18 @@ file.addEventListener("change", async () => {
     from.hidden = false;
     release();
     run();
-  } catch { say("Could not read this file. Paste its HTML instead."); }
+  } catch {
+    say("Could not read this file. Paste its HTML instead.");
+  }
 });
 
 async function copyText(text: string, success: string, failure: string): Promise<void> {
-  try { await navigator.clipboard.writeText(text); say(success); }
-  catch { say(failure); }
+  try {
+    await navigator.clipboard.writeText(text);
+    say(success);
+  } catch {
+    say(failure);
+  }
 }
 
 share.addEventListener("click", async () => {
@@ -169,9 +183,15 @@ share.addEventListener("click", async () => {
   } catch (error) {
     say(error instanceof RangeError ? error.message : "Could not create a link. Copy the HTML instead.");
     return;
-  } finally { share.disabled = false; }
+  } finally {
+    share.disabled = false;
+  }
   // Outside the try: copyText reports its own failure.
-  await copyText(location.href, "Link copied. It holds the HTML.", "Could not copy the link. Copy it from the address bar.");
+  await copyText(
+    location.href,
+    "Link copied. It holds the HTML.",
+    "Could not copy the link. Copy it from the address bar.",
+  );
 });
 
 copy.addEventListener("click", async () => {
@@ -204,5 +224,4 @@ if (unreadable) {
   // Leaving the example in place would present it as the link's content.
   input.value = "";
   status.textContent = "Could not read this link. Paste HTML or open a file.";
-}
-else run();
+} else run();

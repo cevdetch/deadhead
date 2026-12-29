@@ -24,24 +24,31 @@ const bad = (list: { file: string; spec: string }[], ok: (spec: string, file: st
   list.filter(({ file, spec }) => !ok(spec, file)).map(({ file, spec }) => `${file} → ${spec}`);
 
 test("packages/core imports only itself: it is inlined into the bookmarklet", async () => {
-  assert.deepEqual(bad(await specifiers("packages/core"), (s) => s.startsWith("./")), []);
+  assert.deepEqual(
+    bad(await specifiers("packages/core"), (s) => s.startsWith("./")),
+    [],
+  );
 });
 
 test("packages/rules imports only relative files and node: built-ins", async () => {
-  assert.deepEqual(bad(await specifiers("packages/rules"), (s) => s.startsWith(".") || s.startsWith("node:")), []);
+  assert.deepEqual(
+    bad(await specifiers("packages/rules"), (s) => s.startsWith(".") || s.startsWith("node:")),
+    [],
+  );
 });
 
 test("rule logic and lib import only relative files: both are inlined into the bookmarklet", async () => {
   for (const dir of ["packages/rules/logic", "packages/rules/lib"]) {
-    assert.deepEqual(bad(await specifiers(dir), (s) => s.startsWith("./") || s.startsWith("../")), [], dir);
+    assert.deepEqual(
+      bad(await specifiers(dir), (s) => s.startsWith("./") || s.startsWith("../")),
+      [],
+      dir,
+    );
   }
 });
 
 test("parse5 appears only in packages/cli/adapter.ts", async () => {
-  const all = [
-    ...(await specifiers("packages")),
-    ...(await specifiers("scripts")),
-  ];
+  const all = [...(await specifiers("packages")), ...(await specifiers("scripts"))];
   assert.deepEqual(
     all.filter(({ spec }) => spec === "parse5" || spec.startsWith("parse5/")).map(({ file }) => file),
     ["packages/cli/adapter.ts"],
@@ -51,20 +58,31 @@ test("parse5 appears only in packages/cli/adapter.ts", async () => {
 test("the CLI's per-source lint path imports no node: built-ins: the try page bundles it for the browser", async () => {
   const browserSafe = new Set(["packages/cli/source.ts", "packages/cli/adapter.ts"]);
   const list = (await specifiers("packages/cli")).filter(({ file }) => browserSafe.has(file));
-  assert.ok(list.some(({ file }) => file === "packages/cli/source.ts"), "packages/cli/source.ts exists and imports something");
-  assert.deepEqual(bad(list, (spec) => !spec.startsWith("node:")), []);
+  assert.ok(
+    list.some(({ file }) => file === "packages/cli/source.ts"),
+    "packages/cli/source.ts exists and imports something",
+  );
+  assert.deepEqual(
+    bad(list, (spec) => !spec.startsWith("node:")),
+    [],
+  );
 });
 
 test("@html-eslint/parser appears only in packages/eslint-plugin/", async () => {
   const all = await specifiers("packages");
   assert.deepEqual(
-    all.filter(({ spec }) => spec === "@html-eslint/parser" || spec.startsWith("@html-eslint/")).map(({ file }) => file),
+    all
+      .filter(({ spec }) => spec === "@html-eslint/parser" || spec.startsWith("@html-eslint/"))
+      .map(({ file }) => file),
     ["packages/eslint-plugin/index.ts"],
   );
 });
 
 test("nothing in packages/ imports from site/", async () => {
-  assert.deepEqual(bad(await specifiers("packages"), (s) => !s.includes("/site/") && !s.startsWith("site/")), []);
+  assert.deepEqual(
+    bad(await specifiers("packages"), (s) => !s.includes("/site/") && !s.startsWith("site/")),
+    [],
+  );
 });
 
 test("rule logic never touches a parser or the DOM adapters", async () => {

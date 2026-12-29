@@ -52,7 +52,9 @@ for (const target of TARGETS) {
     input: Object.fromEntries(Object.entries(target.types).map(([name, file]) => [name, resolve(src, file)])),
     external: target.external,
     platform: "node",
-    plugins: [dts({ emitDtsOnly: true, tsconfig: false, compilerOptions: { isolatedDeclarations: true, declaration: true } })],
+    plugins: [
+      dts({ emitDtsOnly: true, tsconfig: false, compilerOptions: { isolatedDeclarations: true, declaration: true } }),
+    ],
   });
   await types.write({ dir: out, format: "esm" });
   await types.close();

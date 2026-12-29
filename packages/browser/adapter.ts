@@ -46,8 +46,11 @@ function makePorts(): (element: Element) => ElementPort {
     };
 
     let children: ElementPort[] | undefined;
-    const parentElement = (): Element | null => element.parentElement ?? templateParents.get(element) ??
-      (element.parentNode as { host?: Element } | null)?.host ?? null;
+    const parentElement = (): Element | null =>
+      element.parentElement ??
+      templateParents.get(element) ??
+      (element.parentNode as { host?: Element } | null)?.host ??
+      null;
     const port: ElementPort = {
       // `tagName` is uppercase for HTML elements in a real document.
       tag: element.tagName.toLowerCase(),

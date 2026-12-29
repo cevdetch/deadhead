@@ -22,15 +22,17 @@ enableCompileCache?.();
 
 import { SEVERITY, SEVERITY_RANK, SITE_URL, ruleUrl } from "../../core/vocabulary.ts";
 import { RulesNotBuiltError, loadRules } from "../../rules/load.ts";
-import {
-  BaselineError,
-  applyBaseline,
-  readBaseline,
-  summarise,
-  writeBaseline,
-} from "../baseline.ts";
+import { BaselineError, applyBaseline, readBaseline, summarise, writeBaseline } from "../baseline.ts";
 import { ConfigError, applySettings, fromConfigDir, loadConfig } from "../config.ts";
-import { UsageError, collectFiles, compileForRun, defaultJobs, lintFiles, lintFilesParallel, lintSource } from "../lint.ts";
+import {
+  UsageError,
+  collectFiles,
+  compileForRun,
+  defaultJobs,
+  lintFiles,
+  lintFilesParallel,
+  lintSource,
+} from "../lint.ts";
 import { type FileResult, type Reporter, tally, total, totalFixed } from "../reporters/index.ts";
 import { json } from "../reporters/json.ts";
 import { sarif } from "../reporters/sarif.ts";
@@ -39,9 +41,7 @@ import { stylish } from "../reporters/stylish.ts";
 const REPORTERS: Record<string, Reporter> = { stylish, json };
 
 const readVersion = async (): Promise<string> => {
-  const pkg: { version?: string } = JSON.parse(
-    await readFile(new URL("../package.json", import.meta.url), "utf8"),
-  );
+  const pkg: { version?: string } = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   return pkg.version ?? "0.0.0";
 };
 const FAIL_ON = [...SEVERITY, "none"] as const;
@@ -89,14 +89,20 @@ const fail: (message: string) => never = (message) => {
   process.exit(2);
 };
 
-const writeStdout = (text: string): Promise<void> => new Promise((resolve, reject) => {
-  const error = (cause: Error): void => { reject(cause); };
-  process.stdout.once("error", error);
-  process.stdout.write(text, cause => {
-    if (cause) reject(cause);
-    else { process.stdout.removeListener("error", error); resolve(); }
+const writeStdout = (text: string): Promise<void> =>
+  new Promise((resolve, reject) => {
+    const error = (cause: Error): void => {
+      reject(cause);
+    };
+    process.stdout.once("error", error);
+    process.stdout.write(text, (cause) => {
+      if (cause) reject(cause);
+      else {
+        process.stdout.removeListener("error", error);
+        resolve();
+      }
+    });
   });
-});
 
 let values;
 let positionals: string[];
@@ -138,17 +144,15 @@ if (values.version) {
 const isSarif = values.format === "sarif";
 const reporter = Object.hasOwn(REPORTERS, values.format) ? REPORTERS[values.format] : undefined;
 if (reporter === undefined && !isSarif) {
-  fail(`unknown --format ${JSON.stringify(values.format)} (expected ${[...Object.keys(REPORTERS), "sarif"].join(", ")})`);
+  fail(
+    `unknown --format ${JSON.stringify(values.format)} (expected ${[...Object.keys(REPORTERS), "sarif"].join(", ")})`,
+  );
 }
 
 /** Config supplies defaults; an explicit flag always wins. */
 try {
   const allRules = await loadRules();
-  const loaded = await loadConfig(
-    process.cwd(),
-    values.config,
-    new Set(allRules.map((rule) => rule.meta.ruleId)),
-  );
+  const loaded = await loadConfig(process.cwd(), values.config, new Set(allRules.map((rule) => rule.meta.ruleId)));
   const config = loaded?.config ?? {};
 
   const threshold = values["fail-on"] ?? config.failOn ?? "unnecessary";
@@ -164,10 +168,21 @@ try {
   if (values["list-rules"]) {
     if (values.format === "json") {
       await writeStdout(
-        `${JSON.stringify(rules.map((rule) => ({ ruleId: rule.meta.ruleId, severity: rule.meta.severity, description: rule.meta.description, url: ruleUrl(rule.meta.ruleId) })), null, 2)}\n`,
+        `${JSON.stringify(
+          rules.map((rule) => ({
+            ruleId: rule.meta.ruleId,
+            severity: rule.meta.severity,
+            description: rule.meta.description,
+            url: ruleUrl(rule.meta.ruleId),
+          })),
+          null,
+          2,
+        )}\n`,
       );
     } else {
-      await writeStdout(rules.map(rule => `${rule.meta.ruleId}  ${rule.meta.severity}  ${rule.meta.description}\n`).join(""));
+      await writeStdout(
+        rules.map((rule) => `${rule.meta.ruleId}  ${rule.meta.severity}  ${rule.meta.description}\n`).join(""),
+      );
     }
     process.exit(0);
   }
@@ -187,8 +202,8 @@ try {
     }
     jobs = parsed;
   }
-  const baselinePath = values.baseline ??
-    (loaded && config.baseline !== undefined ? fromConfigDir(loaded, config.baseline) : undefined);
+  const baselinePath =
+    values.baseline ?? (loaded && config.baseline !== undefined ? fromConfigDir(loaded, config.baseline) : undefined);
   if (stdin && (values["update-baseline"] || baselinePath !== undefined)) {
     fail("baseline options require files; they cannot be used with stdin");
   }
@@ -196,8 +211,7 @@ try {
     fail("--update-baseline needs --baseline <path>, or `baseline` in the config");
   }
   // Read and validate before --fix can change an input file.
-  const baseline = baselinePath !== undefined && !values["update-baseline"]
-    ? await readBaseline(baselinePath) : null;
+  const baseline = baselinePath !== undefined && !values["update-baseline"] ? await readBaseline(baselinePath) : null;
 
   const skipTemplates = values["skip-templates"] ?? config.skipTemplates ?? false;
   const lintOptions = {
@@ -214,7 +228,10 @@ try {
     let source = "";
     for await (const chunk of process.stdin) source += chunk;
     const name = values["stdin-filename"] ?? "<stdin>";
-    const linted = lintSource(source, name, compileForRun(rules, { ...lintOptions, fix: false }), { ...lintOptions, fix: false });
+    const linted = lintSource(source, name, compileForRun(rules, { ...lintOptions, fix: false }), {
+      ...lintOptions,
+      fix: false,
+    });
     results = [{ file: linted.file, findings: linted.findings, fixed: linted.fixed, warnings: linted.warnings }];
   } else {
     const targets = positionals.length > 0 ? positionals : (config.include ?? []);
@@ -278,7 +295,9 @@ try {
       // Disabled by config is not unknown: the id names a real rule that this
       // run turned off, and disable-plus-suppress is a normal rollout pattern.
       if (knownIds.has(warning.id)) continue;
-      process.stderr.write(`warn ${result.file}:${warning.line}: unknown rule id \`${warning.id}\` in a deadhead comment\n`);
+      process.stderr.write(
+        `warn ${result.file}:${warning.line}: unknown rule id \`${warning.id}\` in a deadhead comment\n`,
+      );
     }
   }
 
@@ -304,14 +323,15 @@ try {
     else process.stderr.write(text);
   };
   if (fixed > 0) {
-    await notice(
-      `${styleText("green", "✓")} fixed ${fixed} finding${fixed === 1 ? "" : "s"}\n`,
-    );
+    await notice(`${styleText("green", "✓")} fixed ${fixed} finding${fixed === 1 ? "" : "s"}\n`);
   }
   if (resolved > 0) {
     await notice(
-      `${styleText("dim", `${resolved} baseline entr${resolved === 1 ? "y is" : "ies are"} ` +
-        "no longer needed; re-run with --update-baseline to prune")}\n`,
+      `${styleText(
+        "dim",
+        `${resolved} baseline entr${resolved === 1 ? "y is" : "ies are"} ` +
+          "no longer needed; re-run with --update-baseline to prune",
+      )}\n`,
     );
   }
 
@@ -321,9 +341,7 @@ try {
     // also fails on harmful.
     const counts = tally(reported);
     const floor = SEVERITY_RANK[threshold];
-    const breached = SEVERITY.some(
-      (severity) => counts[severity] > 0 && SEVERITY_RANK[severity] >= floor,
-    );
+    const breached = SEVERITY.some((severity) => counts[severity] > 0 && SEVERITY_RANK[severity] >= floor);
     process.exitCode = breached ? 1 : 0;
   }
 
