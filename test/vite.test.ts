@@ -501,3 +501,45 @@ test("a separate Node HTTP host reports HTML that passes through Vite middleware
     assert.equal(logs.length, count);
   }
 });
+
+test("double res.end() and res.end(null) neither crash nor emit a second report", async (t) => {
+  const { url, logs } = await start(t, {}, (req, res) => {
+    res.setHeader("content-type", "text/html");
+    if (req.url === "/null") {
+      res.write(PAGE);
+      res.end(null);
+      return;
+    }
+    res.end(PAGE);
+    res.end();
+  });
+  const html = await (await fetch(`${url}/double`)).text();
+  assert.equal(html.slice(0, html.indexOf(MARKER)), PAGE);
+  assert.equal(logs.length, 1);
+  assert.match(logs[0]!, new RegExp(RULE));
+
+  const nullHtml = await (await fetch(`${url}/null`)).text();
+  assert.equal(nullHtml.slice(0, nullHtml.indexOf(MARKER)), PAGE);
+});
+
+test("protocol-relative request paths still honour ignore globs", async (t) => {
+  const { url, logs } = await start(t, { ignore: ["vendor/**"] }, (_req, res) => {
+    res.setHeader("content-type", "text/html");
+    res.end(PAGE);
+  });
+  // Use raw http.request because fetch normalizes //vendor/a differently across runtimes.
+  const { request } = await import("node:http");
+  const { port } = new URL(url);
+  const body = await new Promise<string>((resolve, reject) => {
+    const req = request({ host: "127.0.0.1", port, path: "//vendor/a" }, (res) => {
+      const chunks: Buffer[] = [];
+      res.on("data", (c: Buffer) => chunks.push(c));
+      res.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+      res.on("error", reject);
+    });
+    req.on("error", reject);
+    req.end();
+  });
+  assert.equal(body, PAGE);
+  assert.equal(logs.length, 0);
+});
