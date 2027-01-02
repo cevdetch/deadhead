@@ -35,8 +35,8 @@ type Node = {
   loc?: { start: { line: number; column: number }; end: { line: number; column: number } };
   name?: string;
   /** A string on `Text`; a `ScriptTagContent`/`StyleTagContent` node on `ScriptTag`/`StyleTag`. */
-  value?: string | Node;
-  attributes?: { key: { value: string }; value?: { value: string }; range?: [number, number] }[];
+  value?: string | Node | null;
+  attributes?: { key?: { value?: string }; value?: { value?: string }; range?: [number, number] }[];
   children?: Node[];
   body?: Node[];
 };
@@ -67,7 +67,7 @@ function literalTextOf(node: Node, source: string): string | null {
   const start = children[0]?.range?.[0];
   const end = children[children.length - 1]?.range?.[1];
   const raw =
-    typeof node.value === "object" && typeof node.value.value === "string"
+    typeof node.value === "object" && node.value !== null && typeof node.value.value === "string"
       ? node.value.value
       : start !== undefined && end !== undefined
         ? source.slice(start, end)
@@ -88,6 +88,7 @@ function literalTextOf(node: Node, source: string): string | null {
 function textOf(node: Node, source: string): string {
   const literal = literalTextOf(node, source);
   if (literal !== null) return literal;
+  if (ELEMENT_TAG(node) === "template") return "";
   let out = "";
   // An explicit stack: markup nested thousands deep is legal HTML, and a
   // recursive walk dies on it. Children are pushed in reverse so they pop in
@@ -96,6 +97,7 @@ function textOf(node: Node, source: string): string {
   while (stack.length > 0) {
     const current = stack.pop()!;
     if (current.type === "Comment") continue;
+    if (ELEMENT_TAG(current) === "template") continue;
     const content = literalTextOf(current, source);
     if (content !== null) {
       out += content;
@@ -104,9 +106,6 @@ function textOf(node: Node, source: string): string {
     if (current.type === "Text") {
       const value = typeof current.value === "string" ? current.value.replace(/\r\n?/g, "\n") : "";
       out += decodeText(value);
-    } else if (typeof current.value === "object") {
-      // A nested script/style's content is text, unlike an HTML comment.
-      out += typeof current.value.value === "string" ? current.value.value.replace(/\r\n?/g, "\n") : "";
     } else {
       const children = childrenOf(current);
       for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]!);
@@ -124,7 +123,11 @@ function makePorts(
     const attrs = new Map<string, string>();
     const attrRanges = new Map<string, Range>();
     for (const attr of node.attributes ?? []) {
+      if (typeof attr.key?.value !== "string") continue;
       const name = attr.key.value.toLowerCase();
+      // HTML's first-attribute-wins rule: keep the first occurrence's value
+      // and source range, matching parse5 and DOM getAttribute.
+      if (attrs.has(name)) continue;
       // A valueless attribute (`<script defer>`) is the empty string, which is
       // what both `getAttribute` and parse5 report.
       attrs.set(name, decodeAttribute((attr.value?.value ?? "").replace(/\r\n?/g, "\n")));
@@ -203,13 +206,21 @@ function doctypeTokens(node: Node): string[] {
 function doctypeOf(program: Node): DoctypePort | null {
   const document = childrenOf(program).find((child) => child.type === "Document") ?? program;
   let node: Node | undefined;
+  let atStart = true;
   for (const child of childrenOf(document)) {
     if (child.type === "Doctype") {
       node = child;
       break;
     }
-    if (child.type === "Comment") continue;
-    if (child.type === "Text" && typeof child.value === "string" && ASCII_WHITESPACE.test(child.value)) continue;
+    if (child.type === "Comment") {
+      atStart = false;
+      continue;
+    }
+    if (child.type === "Text" && typeof child.value === "string") {
+      const text = atStart && child.value.startsWith("\uFEFF") ? child.value.slice(1) : child.value;
+      atStart = false;
+      if (ASCII_WHITESPACE.test(text)) continue;
+    }
     return null;
   }
   if (node === undefined) return null;
@@ -278,8 +289,8 @@ export function fromProgram(program: unknown, source: string): Parsed {
 
   const portFor = makePorts(parents, elementChildren, source);
   const doctype = doctypeOf(program);
-  // @html-eslint/parser invents nothing: an `html` tag is one the author wrote.
-  const page = doctype !== null || byTag.has("html");
+  // @html-eslint/parser invents nothing: a page has a doctype or top-level <html>.
+  const page = doctype !== null || roots.some((node) => ELEMENT_TAG(node) === "html");
 
   const doc: DocumentPort = {
     doctype: () => doctype,

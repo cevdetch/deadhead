@@ -256,3 +256,42 @@ test("configs.recommended is a complete flat config", async () => {
   assert.ok((rec["plugins"] as Record<string, unknown>)["deadhead"]);
   assert.ok((rec["languageOptions"] as Record<string, unknown>)["parser"]);
 });
+
+test("ESLint adapter matches HTML first-wins semantics on duplicate attributes", async () => {
+  const { fromProgram } = await import("../../packages/eslint-plugin/adapter.ts");
+  const { parseHtml } = await import("../../packages/cli/adapter.ts");
+
+  for (const html of [
+    '<script type="text/javascript" type="module"></script>',
+    '<script type="module" type="text/javascript"></script>',
+  ]) {
+    const cliEl = parseHtml(html).doc.querySelector("script");
+    const eslintEl = fromProgram(htmlParser.parseForESLint(html, {}).ast, html).doc.querySelector("script");
+    assert.ok(cliEl && eslintEl);
+    assert.equal(eslintEl.attr("type"), cliEl.attr("type"), html);
+    assert.deepEqual(eslintEl.attrRange("type"), cliEl.attrRange("type"), html);
+  }
+});
+
+test("ESLint adapter survives malformed attributes without keys while typing", async () => {
+  const { fromProgram } = await import("../../packages/eslint-plugin/adapter.ts");
+  for (const html of ["<meta =foo>", '<meta name="a" =>', '<a href="x" = "y"></a>']) {
+    const parsed = fromProgram(htmlParser.parseForESLint(html, {}).ast, html);
+    assert.ok(parsed.roots.length >= 1, html);
+  }
+});
+
+test("ESLint adapter matches parse5 on nested <html> fragments, <template> text, and leading BOM", async () => {
+  const { fromProgram } = await import("../../packages/eslint-plugin/adapter.ts");
+
+  const tplHtml = "<template><html></html></template>";
+  assert.equal(fromProgram(htmlParser.parseForESLint(tplHtml, {}).ast, tplHtml).doc.isPage(), false);
+
+  const tplText = "<p>a<template>b</template>c</p>";
+  const p = fromProgram(htmlParser.parseForESLint(tplText, {}).ast, tplText).doc.querySelector("p");
+  assert.equal(p?.text(), "ac");
+
+  const bom = "\uFEFF<!doctype html><html><head></head><body></body></html>";
+  const bomParsed = fromProgram(htmlParser.parseForESLint(bom, {}).ast, bom);
+  assert.equal(bomParsed.doc.doctype()?.name, "html");
+});
