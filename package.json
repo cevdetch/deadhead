@@ -6,7 +6,7 @@
   "description": "Documentation-driven linter for HTML <head>: finds deprecated, unnecessary and harmful markup and explains why. One rule set, three runtimes (CLI, browser, ESLint).",
   "license": "MIT",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=24.8.0"
   },
   "packageManager": "bun@1.5.0",
   "scripts": {
