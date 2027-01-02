@@ -35,7 +35,7 @@ export type Rule = {
 /** The full metadata returned by the CLI's rule loader. */
 export type DocumentedRule = Rule & { meta: RuleMeta };
 
-type Compiled = Rule & { index: number; stamp: number };
+type Compiled = Rule & { index: number; stamp: number; ast: Compound[] | null };
 
 /**
  * One rule as a dispatch bucket sees it: the rule plus the slice of its
@@ -138,6 +138,7 @@ function contextFor(
   source: string | null,
   fix: boolean,
   snippets: WeakMap<ElementPort | DoctypePort, string>,
+  ast?: Compound[] | null,
 ): RuleContext {
   const { meta } = rule;
   const url = ruleUrl(meta.ruleId);
@@ -167,7 +168,7 @@ function contextFor(
         // would change what the page does.
         fix:
           fix && !isDoctype(target) && (rule.fixable === undefined || rule.fixable(target))
-            ? computeFix(meta, target, source)
+            ? computeFix(meta, target, source, ast)
             : null,
       };
       // exactOptionalPropertyTypes: assign `detail` only when there is one.
@@ -211,7 +212,7 @@ export function compile(rules: Rule[]): CompiledRules {
       documents.push({ ...rule });
       return;
     }
-    const compiled: Compiled = { ...rule, index, stamp: -1 };
+    const compiled: Compiled = { ...rule, index, stamp: -1, ast: parsed };
     if (rule.meta.scope !== "head") visitBody = true;
 
     if (parsed === null) {
@@ -256,10 +257,10 @@ export function runCompiled(compiled: CompiledRules, parsed: Parsed, options: Ru
   }
 
   const contexts = new Map<string, RuleContext>();
-  const contextOf = (rule: Rule): RuleContext => {
+  const contextOf = (rule: Compiled): RuleContext => {
     let ctx = contexts.get(rule.meta.ruleId);
     if (!ctx) {
-      ctx = contextFor(rule, parsed.source, fix, snippets);
+      ctx = contextFor(rule, parsed.source, fix, snippets, rule.ast);
       contexts.set(rule.meta.ruleId, ctx);
     }
     return ctx;
