@@ -35,6 +35,7 @@ export function observeHtml(
   let prepared = false;
   let eligible = false;
   let inject = false;
+  let ended = false;
   let size = 0;
   let chunks: Buffer[] = [];
 
@@ -102,16 +103,27 @@ export function observeHtml(
       : write(chunk, encodingOrCallback ?? callback);
   };
   res.end = (chunkOrCallback?: unknown, encodingOrCallback?: BufferEncoding | (() => void), callback?: () => void) => {
+    if (ended) {
+      if (typeof chunkOrCallback === "function") return end(chunkOrCallback as () => void);
+      return typeof encodingOrCallback === "string"
+        ? end(chunkOrCallback, encodingOrCallback, callback)
+        : end(chunkOrCallback, encodingOrCallback ?? callback);
+    }
+    ended = true;
     prepare();
     collect(chunkOrCallback, typeof encodingOrCallback === "string" ? encodingOrCallback : undefined);
-    if (eligible) {
+    const shouldReport = eligible;
+    const shouldInject = inject;
+    eligible = false;
+    inject = false;
+    if (shouldReport) {
       const script = report(Buffer.concat(chunks).toString("utf8"));
       chunks = [];
-      if (inject && script !== "") {
+      if (shouldInject && script !== "") {
         // Forward the last application chunk, then append after the complete
         // document. This also works with streamed HTML and needs no body-tag
         // regex that could match text inside a script or comment.
-        if (chunkOrCallback !== undefined && typeof chunkOrCallback !== "function") {
+        if (chunkOrCallback !== undefined && chunkOrCallback !== null && typeof chunkOrCallback !== "function") {
           if (typeof encodingOrCallback === "string") write(chunkOrCallback, encodingOrCallback);
           else write(chunkOrCallback);
         }
@@ -131,6 +143,9 @@ export function observeHtml(
       : end(chunkOrCallback, encodingOrCallback ?? callback);
   };
   res.once("close", () => {
+    ended = true;
+    eligible = false;
+    inject = false;
     chunks = [];
   });
 }

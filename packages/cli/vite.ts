@@ -106,7 +106,10 @@ export default function deadhead(options: DeadheadViteOptions = {}): Plugin {
       server.middlewares.use((req, res, next) => {
         let path: string;
         try {
-          path = decodeURIComponent(new URL(req.url ?? "/", "http://deadhead.local").pathname).replace(/^\/+/, "");
+          // Collapse leading slashes so a protocol-relative `//path` stays on
+          // the dummy host instead of making the first segment the hostname.
+          const rawUrl = (req.url ?? "/").replace(/^\/+/, "/");
+          path = decodeURIComponent(new URL(rawUrl, "http://deadhead.local").pathname).replace(/^\/+/, "");
         } catch {
           next();
           return;
