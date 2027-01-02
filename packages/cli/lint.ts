@@ -3,9 +3,10 @@
  * drive the real thing without spawning a process.
  */
 
-import { glob, readFile, readdir, stat, writeFile } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+import { glob, lstat, readFile, readdir, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
-import { extname, join, resolve, sep } from "node:path";
+import { dirname, extname, join, relative, resolve, sep } from "node:path";
 
 import type { CompiledRules, Rule } from "../core/index.ts";
 import { loadRules } from "../rules/load.ts";
@@ -28,8 +29,34 @@ const isHtml = (path: string): boolean => HTML.has(extname(path).toLowerCase());
  * Never walk into these. Pointing the linter at `.` should not spend a minute
  * on `node_modules`, and a dot-directory is somebody's tooling, not their site.
  */
-const isIgnored = (relative: string): boolean =>
-  relative.split(/[\\/]/).some((segment) => segment === "node_modules" || (segment.startsWith(".") && segment !== "."));
+const isIgnored = (path: string): boolean =>
+  path
+    .split(/[\\/]/)
+    .some((segment) => segment === "node_modules" || (segment.startsWith(".") && segment !== "." && segment !== ".."));
+
+/** Static directory prefix before the first glob metacharacter. */
+function globBaseDir(pattern: string): string {
+  const segments = pattern.split(/[\\/]/);
+  const prefix: string[] = [];
+  for (const segment of segments) {
+    if (GLOB.test(segment)) break;
+    prefix.push(segment);
+  }
+  if (prefix.length === 0) return resolve(".");
+  const joined = prefix.join(sep);
+  return resolve(joined === "" ? sep : joined);
+}
+
+/** True for an existing regular file; returns false on broken/looping symlinks. */
+async function isRegularFile(target: string): Promise<boolean> {
+  try {
+    return (await stat(target)).isFile();
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === "ENOENT" || code === "ELOOP" || code === "ENOTDIR") return false;
+    throw err;
+  }
+}
 
 /**
  * Expand arguments into HTML files.
@@ -51,23 +78,32 @@ export async function collectFiles(paths: string[]): Promise<string[]> {
   };
 
   for (const path of paths) {
-    if (GLOB.test(path)) {
+    let info;
+    try {
+      info = await stat(path);
+    } catch {
+      info = null;
+    }
+
+    // Prefer an existing literal path (e.g. `dist/[slug].html`) over globbing.
+    if (info === null && GLOB.test(path)) {
+      const base = globBaseDir(path);
+      const exclude = (candidate: string): boolean => {
+        const rel = relative(base, resolve(candidate));
+        if (rel === "" || rel === ".." || rel.startsWith(`..${sep}`)) return false;
+        return isIgnored(rel);
+      };
       let matched = false;
-      for await (const entry of glob(path, { exclude: isIgnored })) {
+      for await (const entry of glob(path, { exclude })) {
         matched = true;
-        if (!isHtml(entry) || isIgnored(entry)) continue;
-        if ((await stat(entry)).isFile()) add(entry);
+        if (!isHtml(entry) || exclude(entry)) continue;
+        if (await isRegularFile(entry)) add(entry);
       }
       if (!matched) throw new UsageError(`no files matched: ${path}`);
       continue;
     }
 
-    let info;
-    try {
-      info = await stat(path);
-    } catch {
-      throw new UsageError(`no such file or directory: ${path}`);
-    }
+    if (info === null) throw new UsageError(`no such file or directory: ${path}`);
 
     if (info.isDirectory()) {
       const directories = [path];
@@ -77,7 +113,7 @@ export async function collectFiles(paths: string[]): Promise<string[]> {
           if (isIgnored(entry.name)) continue;
           const full = join(directory, entry.name);
           if (entry.isDirectory()) directories.push(full);
-          else if (isHtml(entry.name) && (entry.isFile() || (entry.isSymbolicLink() && (await stat(full)).isFile())))
+          else if (isHtml(entry.name) && (entry.isFile() || (entry.isSymbolicLink() && (await isRegularFile(full)))))
             add(full);
         }
       }
@@ -90,12 +126,41 @@ export async function collectFiles(paths: string[]): Promise<string[]> {
   return [...files.values()].sort((a, b) => a.split(sep).join("/").localeCompare(b.split(sep).join("/")));
 }
 
+const UTF8_STRICT = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
+async function writeAtomic(file: string, content: string, mode: number): Promise<void> {
+  const temp = join(dirname(file), `.deadhead-${process.pid}-${randomBytes(6).toString("hex")}.tmp`);
+  try {
+    await writeFile(temp, content, { encoding: "utf8", mode });
+    await rename(temp, file);
+  } catch (err) {
+    await unlink(temp).catch(() => {});
+    throw err;
+  }
+}
+
 async function lintFile(file: string, compiled: CompiledRules, options: LintOptions): Promise<FileResult> {
+  if (options.fix === true) {
+    const info = await lstat(file);
+    const raw = await readFile(file);
+    let original: string;
+    let canWrite = !info.isSymbolicLink();
+    try {
+      original = UTF8_STRICT.decode(raw);
+    } catch {
+      // Never rewrite a non-UTF-8 file: a lossy decode written back as UTF-8
+      // would permanently replace non-ASCII bytes with U+FFFD.
+      original = raw.toString("utf8");
+      canWrite = false;
+    }
+    const linted = lintSource(original, file, compiled, canWrite ? options : { ...options, fix: false });
+    // Only touch the file if something changed, so `--fix` on a clean tree
+    // does not rewrite every mtime and invalidate every build cache.
+    if (canWrite && linted.output !== original) await writeAtomic(file, linted.output, info.mode & 0o777);
+    return { file, findings: linted.findings, fixed: linted.fixed, warnings: linted.warnings };
+  }
   const original = await readFile(file, "utf8");
   const linted = lintSource(original, file, compiled, options);
-  // Only touch the file if something changed, so `--fix` on a clean tree
-  // does not rewrite every mtime and invalidate every build cache.
-  if (linted.output !== original) await writeFile(file, linted.output, "utf8");
   return { file, findings: linted.findings, fixed: linted.fixed, warnings: linted.warnings };
 }
 
