@@ -159,7 +159,11 @@ function doctypeOf(document: DefaultTreeAdapterTypes.Document): DoctypePort | nu
  * construction about what the selector subset means.
  */
 export function parseHtml(source: string): Parsed {
-  const document = parse(source, { sourceCodeLocationInfo: true });
+  // parse5 does not strip a leading UTF-8 BOM: seeing U+FEFF in initial mode
+  // makes it drop the doctype and imply <html>. Replacing the single leading
+  // code unit with a space preserves every UTF-16 offset into `source`.
+  const input = source.startsWith("\uFEFF") ? ` ${source.slice(1)}` : source;
+  const document = parse(input, { sourceCodeLocationInfo: true });
   const doctype = doctypeOf(document);
   const htmlElement = document.childNodes.find(isElement);
   const page = doctype !== null || (htmlElement !== undefined && written(htmlElement));
@@ -172,7 +176,7 @@ export function parseHtml(source: string): Parsed {
   const writesHalves =
     htmlElement !== undefined && htmlElement.childNodes.some((child) => isElement(child) && written(child));
   const top: P5Parent =
-    page || writesHalves ? document : parseFragment(TEMPLATE, source, { sourceCodeLocationInfo: true });
+    page || writesHalves ? document : parseFragment(TEMPLATE, input, { sourceCodeLocationInfo: true });
 
   const elements: P5Element[] = [];
   const comments: SourceComment[] = [];
