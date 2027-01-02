@@ -3,7 +3,7 @@ ruleId: "meta/application-title"
 title: "<meta name=\"application-title\">"
 description: "A PWA title-bar hint that works in Chromium alone, with no standard behind it and no support in Firefox or Safari."
 pubDate: "2026-09-19"
-updatedDate: "2026-09-24"
+updatedDate: "2027-01-01"
 status: "avoid"
 severity: "unnecessary"
 standardsBasis: "vendor"
@@ -11,7 +11,7 @@ detectability: "yes"
 kind: "element"
 scope: "head"
 selector: 'meta[name="application-title" i]'
-fix: { op: "remove-element" }
+fix: { op: "none" }
 replacement: "Delete the element and name the installed app in the web app manifest."
 tags: ["web-app"]
 impacts: ["interop", "maintainability"]
@@ -48,7 +48,7 @@ Delete the element. Name the app once in the manifest and link the manifest from
 
 Detectable with one selector. The rule matches `meta` elements whose `name` is `application-title`, with the `i` flag for case variants. `=` fits because `name` holds a single value, not a token set; `rel` uses `~=` for the opposite reason, as `link/image-src` records.
 
-The fix removes the element. Where a browser renders the title-bar text from the tag, deleting the element reverts that title bar to the document title.
+No autofix: Chromium and Edge 134+ render an installed app's title-bar text from this tag, so deleting it changes live behaviour.
 
 ## Resources
 
