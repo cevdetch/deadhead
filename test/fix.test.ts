@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { parseForESLint } from "@html-eslint/parser";
+
 import { parseHtml } from "../packages/cli/adapter.ts";
+import { fromProgram } from "../packages/eslint-plugin/adapter.ts";
 import { type Rule, run } from "../packages/core/engine.ts";
 import { type Fix, applyFixes, computeFix } from "../packages/core/fix.ts";
 import type { RuleMeta } from "../packages/core/vocabulary.ts";
@@ -486,4 +489,57 @@ test("a meta carrying two keys is never removed whole: the finding stays, the fi
     1,
     "one key: removed as before",
   );
+});
+
+test("remove-attributes only deletes attributes from selector branches that matched the element", () => {
+  const coordsOrHtml4Shape: Rule = {
+    meta: meta({
+      ruleId: "attr/a-coords-shape",
+      selector: 'a[coords], a[shape][shape="rect" i], a[shape][shape="circle" i]',
+      fix: { op: "remove-attributes", attr: null, token: null },
+    }),
+  };
+  const html = '<a href="/x" coords="0,0,10,10" shape="button">Click</a>';
+  const out = applyFixes(html, fixesFor(html, [coordsOrHtml4Shape])).output;
+  assert.equal(out, '<a href="/x" shape="button">Click</a>');
+
+  const dataBinding: Rule = {
+    meta: meta({
+      ruleId: "attr/data-binding",
+      selector: "a[datasrc], a[datafld], div[datasrc], div[datafld], div[dataformatas]",
+      fix: { op: "remove-attributes", attr: null, token: null },
+    }),
+  };
+  const anchor = '<a href="/" datasrc="#d" dataformatas="html">x</a>';
+  assert.equal(applyFixes(anchor, fixesFor(anchor, [dataBinding])).output, '<a href="/" dataformatas="html">x</a>');
+});
+
+test("removing an attribute adjacent to another attribute never corrupts the tag", () => {
+  const html = '<html><head><script type="text/javascript"src="a.js"></script></head><body></body></html>';
+
+  // ESLint adapter gives the full attribute span [20, 42]: keep one separating space.
+  const eslintParsed = fromProgram(parseForESLint(html, {}).ast, html);
+  const eslintFixes = run([removeType], eslintParsed, { fix: true }).flatMap((f) => (f.fix === null ? [] : [f.fix]));
+  assert.equal(eslintFixes.length, 1);
+  assert.equal(
+    applyFixes(html, eslintFixes).output,
+    '<html><head><script src="a.js"></script></head><body></body></html>',
+  );
+
+  // parse5 truncates attrRange to just the attribute name on missing whitespace: decline rather than corrupt.
+  const cliFixes = fixesFor(html, [removeType]);
+  assert.equal(cliFixes.length, 0);
+});
+
+test("remove-tokens preserves a <link itemprop> instead of deleting the whole element", () => {
+  const deadRel: Rule = {
+    meta: meta({
+      ruleId: "link/dead",
+      selector: 'link[rel~="bookmark" i]',
+      fix: { op: "remove-tokens", attr: "rel", token: null },
+    }),
+  };
+  const html = '<div itemscope><link itemprop="url" rel="bookmark" href="https://example.com/"></div>';
+  const out = applyFixes(html, fixesFor(html, [deadRel])).output;
+  assert.equal(out, '<div itemscope><link itemprop="url" href="https://example.com/"></div>');
 });

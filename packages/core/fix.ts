@@ -10,7 +10,7 @@
  * ESLint fixer is exactly a range and a replacement string.
  */
 
-import { asciiLower, parseSelector, presenceTests, type TokenTest, tokenTests } from "./selector.ts";
+import { asciiLower, type Compound, matches, parseSelector, presenceTests, type TokenTest, tokenTests } from "./selector.ts";
 import type { ElementPort, Range } from "./types.ts";
 import type { RuntimeRuleMeta } from "./vocabulary.ts";
 
@@ -87,38 +87,75 @@ function quotedValueRange(source: string, [start, end]: Range): Range | null {
   return [start + at + 1, start + close];
 }
 
-/** Take the whitespace before an attribute with it, so `<a  b>` never appears. */
+/**
+ * Take the whitespace before an attribute with it, so `<a  b>` never appears.
+ * When the following byte starts another attribute with no separator between
+ * them (`<script type="text/javascript"src="a.js">`), keep one space so the
+ * preceding token and following attribute do not fuse into `<scriptsrc=…>`.
+ */
 function withLeadingSpace(source: string, [start, end]: Range): Range {
   let from = start;
   while (from > 0 && (source[from - 1] === " " || source[from - 1] === "\t")) from--;
+  if (from < start && end < source.length) {
+    const next = source[end]!;
+    if (
+      next !== " " &&
+      next !== "\t" &&
+      next !== "\n" &&
+      next !== "\r" &&
+      next !== "\f" &&
+      next !== ">" &&
+      next !== "/"
+    ) {
+      return [from + 1, end];
+    }
+  }
   return [from, end];
 }
 
-/** Parsed once per rule and attribute: computeFix runs once per finding. */
-const TOKEN_TESTS = new Map<string, TokenTest[]>();
-
-function deadTokens(selector: string, attr: string): TokenTest[] {
-  const key = `${attr}\u0000${selector}`;
-  let tests = TOKEN_TESTS.get(key);
-  if (tests === undefined) {
-    const parsed = parseSelector(selector);
-    tests = parsed.ok ? tokenTests(parsed.ast, attr) : [];
-    TOKEN_TESTS.set(key, tests);
+/**
+ * True when an attribute range stops before `=` — e.g. parse5 truncates
+ * `sourceCodeLocation.attrs[name]` to the attribute name on a missing-whitespace
+ * parse error (`type="text/javascript"src="a.js"`). Splicing it would leave a
+ * stray `="…"` behind, so the fixer declines instead.
+ */
+function hasDanglingEquals(source: string, end: number): boolean {
+  let i = end;
+  while (i < source.length) {
+    const ch = source[i]!;
+    if (ch !== " " && ch !== "\t" && ch !== "\n" && ch !== "\r" && ch !== "\f") return ch === "=";
+    i++;
   }
-  return tests;
+  return false;
 }
 
-/** Parsed once per selector: computeFix runs once per finding. */
-const PRESENCE_TESTS = new Map<string, string[]>();
+const MAX_AST_CACHE = 256;
+/** Bounded fallback parse cache for standalone `computeFix` callers without `engine.ts`. */
+const SELECTOR_AST = new Map<string, Compound[]>();
 
-function presentAttrs(selector: string): string[] {
-  let names = PRESENCE_TESTS.get(selector);
-  if (names === undefined) {
-    const parsed = parseSelector(selector);
-    names = parsed.ok ? presenceTests(parsed.ast) : [];
-    PRESENCE_TESTS.set(selector, names);
+function selectorAst(selector: string, parsed?: Compound[] | null): Compound[] {
+  if (parsed !== undefined && parsed !== null) return parsed;
+  let ast = SELECTOR_AST.get(selector);
+  if (ast === undefined) {
+    const result = parseSelector(selector);
+    ast = result.ok ? result.ast : [];
+    if (SELECTOR_AST.size >= MAX_AST_CACHE) SELECTOR_AST.clear();
+    SELECTOR_AST.set(selector, ast);
   }
-  return names;
+  return ast;
+}
+
+/** Restrict a selector's alternatives to those that matched this element. */
+function matchedCompounds(element: ElementPort, ast: Compound[]): Compound[] {
+  return ast.length <= 1 ? ast : ast.filter((compound) => matches(element, [compound]));
+}
+
+function deadTokens(element: ElementPort, selector: string, attr: string, parsed?: Compound[] | null): TokenTest[] {
+  return tokenTests(matchedCompounds(element, selectorAst(selector, parsed)), attr);
+}
+
+function presentAttrs(element: ElementPort, selector: string, parsed?: Compound[] | null): string[] {
+  return presenceTests(matchedCompounds(element, selectorAst(selector, parsed)));
 }
 
 /** The attributes that say what a meta is for: each names a different reader. */
@@ -142,7 +179,12 @@ const META_KEYS = ["name", "property", "http-equiv", "itemprop", "charset"] as c
  * - `remove-element` on a `<meta>` carrying more than one of `META_KEYS`:
  *   removing it would take a live key along with the dead one.
  */
-export function computeFix(meta: RuntimeRuleMeta, element: ElementPort, source: string | null): Fix | null {
+export function computeFix(
+  meta: RuntimeRuleMeta,
+  element: ElementPort,
+  source: string | null,
+  parsed?: Compound[] | null,
+): Fix | null {
   if (meta.fix.op === "none") return null;
   // "Possible" findings are reported and never autofixed.
   if (meta.detectability === "partial") return null;
@@ -162,11 +204,11 @@ export function computeFix(meta: RuntimeRuleMeta, element: ElementPort, source: 
     if (meta.selector === null) return null;
     // One fix for all of them: several fixes on one element would overlap
     // once widened to their leading space, and applyFixes would skip all but one.
-    const ranges = presentAttrs(meta.selector)
+    const rawRanges = presentAttrs(element, meta.selector, parsed)
       .map((name) => element.attrRange(name))
-      .filter((range): range is Range => range !== null)
-      .map((range) => withLeadingSpace(source, range))
-      .sort((a, b) => a[0] - b[0]);
+      .filter((range): range is Range => range !== null);
+    if (rawRanges.some((range) => hasDanglingEquals(source, range[1]))) return null;
+    const ranges = rawRanges.map((range) => withLeadingSpace(source, range)).sort((a, b) => a[0] - b[0]);
     const first = ranges[0];
     if (first === undefined) return null;
     const last = ranges[ranges.length - 1]!;
@@ -192,7 +234,7 @@ export function computeFix(meta: RuntimeRuleMeta, element: ElementPort, source: 
     // attribute (an empty value, a `match: "logic"` rule, or another
     // alternative matched), nothing is dead and there is nothing to fix.
     if (meta.selector === null) return null;
-    const tests = deadTokens(meta.selector, attr);
+    const tests = deadTokens(element, meta.selector, attr, parsed);
     const isDead = (part: string): boolean =>
       tests.some((t) => (t.insensitive ? asciiLower(part) === asciiLower(t.value) : part === t.value));
     const valueRange = quotedValueRange(source, range);
@@ -205,6 +247,13 @@ export function computeFix(meta: RuntimeRuleMeta, element: ElementPort, source: 
     const pruned = pruneTokens(value, isDead);
     if (pruned === null) return null;
     if (pruned.survivors === 0) {
+      if (element.tag === "meta" && META_KEYS.filter((key) => element.hasAttr(key)).length > 1) return null;
+      // `<link itemprop>` is valid Microdata without `rel`: remove only the
+      // dead attribute rather than deleting the whole element.
+      if (element.tag === "link" && element.hasAttr("itemprop")) {
+        if (hasDanglingEquals(source, range[1])) return null;
+        return { ruleId: meta.ruleId, range: withLeadingSpace(source, range), text: "" };
+      }
       const whole = element.range();
       return whole === null ? null : { ruleId: meta.ruleId, range: wholeLineIfAlone(source, whole), text: "" };
     }
@@ -214,6 +263,7 @@ export function computeFix(meta: RuntimeRuleMeta, element: ElementPort, source: 
   }
 
   if (meta.fix.op === "remove-attribute") {
+    if (hasDanglingEquals(source, range[1])) return null;
     return { ruleId: meta.ruleId, range: withLeadingSpace(source, range), text: "" };
   }
 
